@@ -167,7 +167,8 @@ html{scroll-behavior:smooth}
 @media(max-width:700px){aside{touch-action:none}aside.full{height:calc(100dvh - 16px)}.sc{touch-action:pan-y;overscroll-behavior:contain}}
 @media(max-width:700px){aside{will-change:transform;transition:transform .5s cubic-bezier(.22,1,.36,1),height .5s cubic-bezier(.22,1,.36,1),visibility .5s}}
 @media(prefers-reduced-motion:reduce){aside{transition:none}}
-</style></head><body><div id="load" aria-hidden="true">Сәлем</div>
+</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#d7192e"><link rel="apple-touch-icon" href="icon-192.png">
+</head><body><div id="load" aria-hidden="true">Сәлем</div>
 <header><div class="w"><a class="logo" href="#home">Сәлем</a><nav><a href="#catalog">Каталог</a><a href="#contacts">Контакты</a></nav><button type="button" class="cartbtn" id="cartbtn" aria-haspopup="dialog">🛒 Корзина <span class="n" id="count">0</span></button></div></header>
 <main class="w">
 <section class="hero" id="home"><div><div class="open24">Открыто круглосуточно</div><h1>Мини-маркет Сәлем</h1><p>Свежие продукты для дома в Астане.</p><div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn" style="background:#ffffff26;color:#fff;border:1px solid #fff8" href="https://2gis.kz/astana/geo/70000001075948594" target="_blank" rel="noopener">📍 Маршрут в 2ГИС</a></div></div><div class="food" aria-hidden="true">🥬🍅🥖<br>🧀🍎🥛</div></section>
@@ -188,6 +189,8 @@ html{scroll-behavior:smooth}
 <label>Адрес доставки<input name="address" autocomplete="street-address" maxlength="200"></label>
 <button class="add" type="button" id="geo">📍 Моё местоположение в 2ГИС</button>
 <small id="geoinfo" role="status"></small>
+<div class="panel"><b>Условия доставки</b><br><small>Стоимость: уточняется при подтверждении<br>Минимальный заказ: уточняется<br>Время: уточняется<br>Район: уточняется</small></div>
+<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="swapok" style="width:22px;height:22px;flex:none">Если товара нет, можно заменить похожим (иначе позвоните мне)</label>
 <label>Комментарий к заказу<textarea name="comment" rows="3" maxlength="500" placeholder="Необязательно"></textarea></label>
 <p class="err" role="alert"></p>
 <button class="btn" type="button" id="pay" style="background:#f14635;color:#fff">💳 Оплатить через Kaspi</button>
@@ -355,7 +358,7 @@ document.addEventListener('click',e=>{
 addEventListener('storage',e=>{if(e.key===KEY){cart=readCart();paint()}});
 function orderText(f){
  const lines=Object.entries(cart).map(([id,n])=>`${byId[id].t} × ${n}${byId[id].u?' '+byId[id].u:''} — ${byId[id].p?money(byId[id].p*n):'цена уточняется'}${byId[id].c==ALC?' (САМОВЫВОЗ, проверить 21+)':''}`);
- return ['🛒 НОВЫЙ ЗАКАЗ — СӘЛЕМ','',`👤 Имя: ${f.name}`,`📞 Телефон: ${f.phone}`,...(f.payer?[`💳 Плательщик в Kaspi: ${f.payer}`]:[]),`📍 Адрес: ${f.address||(geoLink?'по геоточке':'самовывоз из магазина')}`,...(geoLink?[`🗺 2ГИС: ${geoLink}`]:[]),...(f.comment?[`💬 Комментарий: ${f.comment}`]:[]),'','📦 ТОВАРЫ:',...lines,'',`💰 ИТОГО: ${money(total())}${Object.keys(cart).some(id=>!byId[id].p)?' + товары с ценой по уточнению':''}`].join('\n');
+ return ['🛒 НОВЫЙ ЗАКАЗ — СӘЛЕМ','',`👤 Имя: ${f.name}`,`📞 Телефон: ${f.phone}`,...(f.payer?[`💳 Плательщик в Kaspi: ${f.payer}`]:[]),`📍 Адрес: ${f.address||(geoLink?'по геоточке':'самовывоз из магазина')}`,...(geoLink?[`🗺 2ГИС: ${geoLink}`]:[]),`🔁 Нет товара: ${$('#order').elements.swapok.checked?'заменить похожим':'позвонить'}`,...(f.comment?[`💬 Комментарий: ${f.comment}`]:[]),'','📦 ТОВАРЫ:',...lines,'',`💰 ИТОГО: ${money(total())}${Object.keys(cart).some(id=>!byId[id].p)?' + товары с ценой по уточнению':''}`].join('\n');
 }
 function sendOrder(){
  const form=$('#order'),el=form.elements,f={};
@@ -522,4 +525,5 @@ paint();
  for(const g of goods)byId[g.id]=g;
  cart=readCart();catalog();
 })();
-</script></body></html>
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body></html>
