@@ -248,7 +248,7 @@ async function next(){
   }catch{}
   setTimeout(()=>{busy=false;next()},700);
 }
-const see=window.IntersectionObserver&&new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;see.unobserve(x.target);const el=x.target,id=el.dataset.ph;setImg(el,`img/${encodeURIComponent(id)}.jpg`,()=>{if(/^\d{8,14}$/.test(id)){queue.push(el);next()}})}),{rootMargin:'100px'});
+const see=window.IntersectionObserver&&new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;see.unobserve(x.target);const el=x.target,id=el.dataset.ph;if(byId[id]?.img){setImg(el,byId[id].img);return}setImg(el,`img/${encodeURIComponent(id)}.jpg`,()=>{if(/^\d{8,14}$/.test(id)){queue.push(el);next()}})}),{rootMargin:'100px'});
 function loadPhotos(){if(see){see.disconnect();queue.length=0;document.querySelectorAll('[data-ph]').forEach(el=>see.observe(el))}}
 function catalog(){
  const box=$('#chips');
@@ -419,4 +419,27 @@ $('#vadd').onclick=()=>{
  dlg.close();toggle(true);
 };
 paint();
+
+// ИЗМЕНЕНИЯ ИЗ АДМИН-ПАНЕЛИ (Supabase). Если база недоступна, остаётся каталог из файла
+(async()=>{
+ const rows=[];
+ try{
+  for(let from=0;;from+=1000){
+   const r=await fetch(`https://lgowqltbpqbvugixxjbh.supabase.co/rest/v1/products?select=*&order=id&limit=1000&offset=${from}`,{headers:{apikey:'sb_publishable_vZx-Gl7YhWZFtmoCA9uMqw_jsuyrR7G'}});
+   if(!r.ok)return;const part=await r.json();rows.push(...part);if(part.length<1000)break;
+  }
+ }catch{return}
+ if(!rows.length)return;
+ const pos=new Map(goods.map((g,i)=>[g.id,i])),gone=new Set();
+ for(const x of rows){
+  if(!/^[\w-]+$/.test(x.id)||!cats[x.cat])continue;
+  if(x.hidden){gone.add(x.id);continue}
+  const g={id:x.id,t:x.title,p:x.price,c:x.cat,u:['кг','л'].includes(x.unit)?x.unit:'',img:x.image,e:icons[x.cat],s:x.title.toLowerCase().replace(/ё/g,'е')};
+  if(pos.has(x.id))goods[pos.get(x.id)]=g;else goods.push(g);
+ }
+ goods.splice(0,goods.length,...goods.filter(g=>!gone.has(g.id)).sort((a,b)=>a.c-b.c));
+ for(const k in byId)delete byId[k];
+ for(const g of goods)byId[g.id]=g;
+ cart=readCart();catalog();
+})();
 </script></body></html>

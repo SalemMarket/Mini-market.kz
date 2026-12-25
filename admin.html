@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Админ-панель — Сәлем</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:#f6f6f6;color:#222}
+header{background:#d71920;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+main{padding:12px;max-width:640px;margin:auto}
+input,select,button{font:inherit;padding:12px;border-radius:10px;border:1px solid #ccc;width:100%;margin:4px 0;background:#fff;color:#222}
+button{background:#d71920;color:#fff;border:0;font-weight:600}button.alt{background:#e8e8e8;color:#222}
+header button{width:auto;background:#fff;color:#d71920;padding:8px 12px;margin:0}
+.it{background:#fff;border-radius:12px;padding:12px;margin:8px 0;cursor:pointer}.it b{float:right;margin-left:8px}.it.off{opacity:.45}
+dialog{border:0;border-radius:14px;width:94%;max-width:520px;padding:16px}
+label{display:block;font-size:14px;margin-top:8px}label input[type=checkbox]{width:auto;margin-right:8px}
+#msg{position:fixed;bottom:12px;left:12px;right:12px;background:#222;color:#fff;padding:12px;border-radius:10px;display:none;z-index:9}
+dialog #err{color:#d71920;margin:6px 0}
+</style></head><body>
+<header><strong>Сәлем · Админ</strong><button id="out" hidden>Выйти</button></header>
+<main>
+<form id="login" hidden>
+ <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+ <input id="pass" type="password" placeholder="Пароль" autocomplete="current-password" required>
+ <button>Войти</button>
+</form>
+<section id="panel" hidden>
+ <button id="new">+ Добавить товар</button>
+ <input id="q" type="search" placeholder="Поиск: название или штрихкод">
+ <div id="list"></div>
+</section>
+</main>
+<dialog id="dlg"><form id="edit">
+ <label>Название<input name="title" required></label>
+ <label>Цена, ₸ (0 = уточняется)<input name="price" type="number" min="0" step="1" required></label>
+ <label>Категория<select name="cat"></select></label>
+ <label>Продаётся<select name="unit"><option value="">поштучно</option><option value="кг">на вес (кг)</option><option value="л">на розлив (л)</option></select></label>
+ <label>Фото<input name="photo" type="file" accept="image/*"></label>
+ <label><input name="hidden" type="checkbox">Скрыть с сайта (нет в наличии)</label>
+ <p id="err"></p>
+ <button id="save">Сохранить</button>
+ <button type="button" class="alt" id="del"></button>
+ <button type="button" class="alt" id="cancel">Отмена</button>
+</form></dialog>
+<div id="msg"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=s=>document.querySelector(s),f=$('#edit');
+const db=supabase.createClient('https://lgowqltbpqbvugixxjbh.supabase.co','sb_publishable_vZx-Gl7YhWZFtmoCA9uMqw_jsuyrR7G');
+const cats=["Овощи и фрукты","Молочные продукты","Мясо и птица","Хлеб и выпечка","Бакалея","Напитки","Сладости","Замороженные продукты","Хозтовары и бытовая химия","Яйца, соусы и консервы","Красота и гигиена","Для детей и животных","Другое"];
+f.elements.cat.innerHTML=cats.map((c,i)=>`<option value="${i}">${c}</option>`).join('');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let base=new Map(),changed=new Map(),cur=null,t;
+function toast(m){$('#msg').textContent=m;$('#msg').style.display='block';clearTimeout(t);t=setTimeout(()=>$('#msg').style.display='none',4000)}
+async function load(){
+ $('#list').textContent='Загрузка…';
+ const html=await (await fetch('index.html',{cache:'no-store'})).text();
+ const a=html.indexOf('const goods=')+12,b=html.indexOf('.map(([id,t,p,c,u])');
+ base=new Map(JSON.parse(html.slice(a,b)).map(([id,title,price,cat,unit])=>[id,{id,title,price,cat,unit,image:null,hidden:false}]));
+ changed=new Map();
+ for(let from=0;;from+=1000){
+  const{data,error}=await db.from('products').select('*').order('id').range(from,from+999);
+  if(error)throw error;data.forEach(x=>changed.set(x.id,x));if(data.length<1000)break;
+ }
+ render();
+}
+const get=id=>changed.get(id)||base.get(id);
+function render(){
+ const w=$('#q').value.trim().toLowerCase().replace(/ё/g,'е').split(/\s+/).filter(Boolean);
+ const ids=[...new Set([...changed.keys(),...base.keys()])].filter(id=>{const g=get(id),s=g.title.toLowerCase().replace(/ё/g,'е');return w.every(x=>s.includes(x)||id===x)});
+ $('#list').innerHTML=`<p>Найдено: ${ids.length}</p>`+ids.slice(0,50).map(id=>{const g=get(id);return `<div class="it${g.hidden?' off':''}" data-id="${esc(id)}"><b>${g.price} ₸</b>${esc(g.title)}${g.hidden?' · скрыт':''}</div>`}).join('');
+}
+function open(id){
+ cur=id;const g=id?get(id):{title:'',price:0,cat:0,unit:'',hidden:false},e=f.elements;
+ f.reset();$('#err').textContent='';
+ e.title.value=g.title;e.price.value=g.price;e.cat.value=g.cat;e.unit.value=g.unit;e.hidden.checked=g.hidden;
+ $('#del').hidden=!id||!changed.has(id);
+ $('#del').textContent=base.has(id)?'Вернуть как было':'Удалить товар';
+ $('#dlg').showModal();
+}
+async function upload(file,id){
+ const img=await createImageBitmap(file),k=Math.min(1,700/Math.max(img.width,img.height));
+ const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82)),name=`${id}-${Date.now()}.jpg`;
+ const{error}=await db.storage.from('photos').upload(name,blob,{contentType:'image/jpeg'});
+ if(error)throw error;
+ return db.storage.from('photos').getPublicUrl(name).data.publicUrl;
+}
+f.onsubmit=async ev=>{
+ ev.preventDefault();const e=f.elements,id=cur||'new-'+Date.now();$('#save').disabled=true;$('#err').textContent='Сохраняю…';
+ try{
+  const row={id,title:e.title.value.trim(),price:+e.price.value,cat:+e.cat.value,unit:e.unit.value,hidden:e.hidden.checked,image:(cur&&get(cur).image)||null};
+  if(e.photo.files[0])row.image=await upload(e.photo.files[0],id);
+  const{data,error}=await db.from('products').upsert(row).select();
+  if(error)throw error;if(!data.length)throw new Error('нет прав на изменение');
+  changed.set(id,data[0]);$('#dlg').close();render();toast('Сохранено');
+ }catch(x){$('#err').textContent='Ошибка: '+x.message}
+ $('#save').disabled=false;
+};
+$('#del').onclick=async()=>{
+ if(!confirm($('#del').textContent+'?'))return;
+ const{data,error}=await db.from('products').delete().eq('id',cur).select();
+ if(error||!data.length){$('#err').textContent='Ошибка: '+(error?.message||'нет прав');return}
+ changed.delete(cur);$('#dlg').close();render();toast('Готово');
+};
+$('#cancel').onclick=()=>$('#dlg').close();
+$('#new').onclick=()=>open(null);
+$('#q').oninput=render;
+$('#list').onclick=e=>{const d=e.target.closest('[data-id]');if(d)open(d.dataset.id)};
+async function show(session){
+ $('#login').hidden=!!session;$('#panel').hidden=$('#out').hidden=!session;
+ if(session)try{await load()}catch(x){$('#list').textContent='Ошибка загрузки: '+x.message}
+}
+$('#login').onsubmit=async e=>{
+ e.preventDefault();
+ const{data,error}=await db.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#pass').value});
+ if(error){toast('Не удалось войти: '+error.message);return}
+ show(data.session);
+};
+$('#out').onclick=async()=>{await db.auth.signOut();show(null)};
+db.auth.getSession().then(({data})=>show(data.session));
+</script></body></html>
