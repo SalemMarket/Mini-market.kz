@@ -205,13 +205,13 @@ body:not(.open) #shade{transition:opacity .55s ease,visibility .55s}}
 #grid .item span{flex:1;font-size:14px}#grid .item b{font-size:19px;color:var(--red)}
 #grid .qty{flex:none;justify-content:flex-end}#grid .add{width:52px;height:44px;padding:0;font-size:0}#grid .add::after{content:'🛒';font-size:20px}
 #grid .fav{position:absolute;top:12px;right:12px;z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid #ddd;background:#fff;color:#bbb;font-size:18px}#grid .fav.on{color:var(--red)}
-</style></head><body><div id="load" aria-hidden="true">Сәлем</div>
+</style><style>#grid .item i:not(:has(img)){height:30px;background:none}</style><style>@media(prefers-reduced-motion:no-preference){#tabs button{transition:background-color .35s,color .35s,transform .25s}#tabs button:active,#grid .add:active,#grid .fav:active{transform:scale(.9)}#grid .add,#grid .fav{transition:transform .25s cubic-bezier(.16,1,.3,1),color .3s}#tabs{scroll-behavior:smooth}}</style></head><body><div id="load" aria-hidden="true">Сәлем</div>
 <header><div class="w"><a class="logo" href="#home">Сәлем</a><nav><a href="#catalog">Каталог</a><a href="#contacts">Контакты</a></nav><a class="cartbtn hc" href="#contacts">📍 Контакты</a><button type="button" class="cartbtn" id="cartbtn" aria-haspopup="dialog">🛒 Корзина <span class="n" id="count">0</span></button></div></header>
 <main class="w">
 <section class="hero" id="home"><div><div class="open24">Открыто круглосуточно</div><h1>Мини-маркет Сәлем</h1><p>Свежие продукты для дома в Астане.</p><div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn" style="background:#ffffff26;color:#fff;border:1px solid #fff8" href="https://2gis.kz/astana/geo/70000001075948594" target="_blank" rel="noopener">📍 Маршрут в 2ГИС</a></div></div><div class="food" aria-hidden="true">🥬🍅🥖<br>🧀🍎🥛</div></section>
 <section id="catalog" class="closed"><input id="q" type="search" placeholder="Найти продукт" aria-label="Поиск"><button type="button" class="vbtn" id="vopen" aria-haspopup="dialog">🎤 Заказать голосом</button><button type="button" class="btn" id="back" hidden>← Все категории</button><div class="chips" id="chips"></div><div class="grid" id="grid"></div><button type="button" class="btn" id="more" hidden style="margin:16px auto;display:block">Показать ещё</button></section>
 <section id="contacts"><h2>Контакты</h2><div class="info"><div class="panel"><p><b>Адрес</b><br>г. Астана, ЖК Sat City, блок L</p><p><b>Телефон</b><br><a href="tel:+77472894884">+7 747 289 4884</a></p><p><b>График работы</b><br>Круглосуточно</p></div><div class="map"><b>📍 Астана</b><span>ЖК Sat City, блок L</span><a class="btn" href="https://2gis.kz/astana/geo/70000001075948594" target="_blank" rel="noopener">Открыть 2ГИС</a></div></div></section>
-</main><footer>Мини-маркет «Сәлем». Наличие и цены уточняются при подтверждении заказа. Часть фото: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (CC BY-SA).</footer>
+</main><footer>Мини-маркет «Сәлем». Наличие и цены уточняются при подтверждении заказа.</footer>
 <div id="bar"><a href="#home"><i>🏠</i>Главная</a><a href="#catalog"><i>🛍️</i>Каталог</a><button type="button" id="cartbar" aria-haspopup="dialog"><i>🛒</i>Корзина <span class="n" id="count2">0</span></button><button type="button" id="backbar"><i>⬅️</i>Назад</button></div>
 <div id="shade"></div>
 <aside id="cart" role="dialog" aria-modal="true" aria-labelledby="ct">
@@ -298,7 +298,7 @@ async function next(){
   }catch{}
   setTimeout(()=>{busy=false;next()},700);
 }
-const see=window.IntersectionObserver&&new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;see.unobserve(x.target);const el=x.target,id=el.dataset.ph;if(byId[id]?.img){setImg(el,byId[id].img);return}setImg(el,`img/${encodeURIComponent(id)}.jpg`,()=>{if(/^\d{8,14}$/.test(id)){queue.push(el);next()}})}),{rootMargin:'100px'});
+const see=window.IntersectionObserver&&new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;see.unobserve(x.target);const el=x.target,id=el.dataset.ph;if(byId[id]?.img){setImg(el,byId[id].img);return}setImg(el,`img/${encodeURIComponent(id)}.jpg`)}),{rootMargin:'100px'});
 function loadPhotos(){if(see){see.disconnect();queue.length=0;document.querySelectorAll('[data-ph]').forEach(el=>see.observe(el))}}
 const ALC=13;let adult=false;try{adult=sessionStorage.getItem('salem-21')==='1'}catch{}
 
@@ -398,6 +398,15 @@ function sortCat(g){
 const origCat=new Map(goods.map(g=>[g.id,g.c]));
 goods.forEach(sortCat);goods.sort((a,b)=>a.c-b.c);
 let favs=new Set();try{favs=new Set(JSON.parse(localStorage.getItem('salem-fav'))||[])}catch{}
+
+goods.forEach(g=>g.e='');
+let revealer;
+function reveal(){
+ if(!window.IntersectionObserver||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ revealer?.disconnect();
+ revealer=new IntersectionObserver(es=>{let i=0;es.forEach(x=>{if(!x.isIntersecting)return;const el=x.target;revealer.unobserve(el);el.style.opacity='';el.animate([{opacity:0,transform:'translateY(36px) scale(.94)'},{opacity:1,transform:'none'}],{duration:600,delay:Math.min(i++,5)*60,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'})})});
+ document.querySelectorAll('#grid .item:not([data-seen])').forEach(el=>{el.dataset.seen=1;el.style.opacity='0';revealer.observe(el)});
+}
 function catalog(){
  const box=$('#chips');
  if(!box.querySelector('button')){
@@ -424,7 +433,8 @@ function catalog(){
   let list=!f?all:f==='fav'?all.filter(g=>favs.has(g.id)):all.filter(g=>g.p&&g.p>=lo&&g.p<=hi);
   if(o)list=[...list].sort((x,y)=>o==='az'?x.t.localeCompare(y.t,'ru'):!x.p-!y.p||(o==='up'?x.p-y.p:y.p-x.p));
   const a=list.slice(0,limit);
-  $('#grid').innerHTML=a.map((g,i)=>`${cat<0&&!o&&g.c!=a[i-1]?.c?`<h3>${cats[g.c]}</h3>`:''}<article class="item"><button type="button" class="fav${favs.has(g.id)?' on':''}" data-fav="${esc(g.id)}" aria-label="Избранное">♥</button><i class="c${g.c}" data-ph="${esc(g.id)}">${g.e}</i><span>${esc(g.t)}${g.c==ALC?'<small style="display:block;font-weight:400;font-size:12px;opacity:.6">Самовывоз из магазина · 21+</small>':''}</span><b>${g.p?money(g.p)+'<small>'+unit(g)+'</small>':'<small>Цена уточняется</small>'}</b><div class="qty" data-q="${esc(g.id)}"></div></article>`).join('')||'<p>Ничего не найдено. Измените запрос или категорию.</p>';
+  requestAnimationFrame(reveal);
+  $('#grid').innerHTML=a.map((g,i)=>`${cat<0&&!o&&g.c!=a[i-1]?.c?`<h3>${cats[g.c]}</h3>`:''}<article class="item"><button type="button" class="fav${favs.has(g.id)?' on':''}" data-fav="${esc(g.id)}" aria-label="Избранное">♥</button><i class="c${g.c}" data-ph="${esc(g.id)}"></i><span>${esc(g.t)}${g.c==ALC?'<small style="display:block;font-weight:400;font-size:12px;opacity:.6">Самовывоз из магазина · 21+</small>':''}</span><b>${g.p?money(g.p)+'<small>'+unit(g)+'</small>':'<small>Цена уточняется</small>'}</b><div class="qty" data-q="${esc(g.id)}"></div></article>`).join('')||'<p>Ничего не найдено. Измените запрос или категорию.</p>';
   $('#more').hidden=list.length<=limit;$('#more').textContent='Показать ещё';
   if(!list.length)$('#grid').innerHTML='<p style="grid-column:1/-1">Ничего не найдено. Измените фильтр.</p>';
 paint();loadPhotos();
@@ -438,13 +448,13 @@ function swap(next,on){
  const go=()=>{cat=next;catalog();pickCat(on);swapping=false;if(calm)return;
   (on?['#back','#grid']:['#chips']).forEach(s=>{const an=fade($(s),{opacity:0,transform:'translateY(24px)'},shownState,550);if(an)an.onfinish=()=>an.cancel()})};
  if(calm){go();return}
- swapping=true;const an=fade(out,shownState,{opacity:0,transform:'translateY(-12px)'},220);
+ swapping=true;const an=fade(out,shownState,{opacity:0,transform:'translateY(-12px)'},260);
  if(!an){go();return}
  an.onfinish=()=>{an.cancel();go()};
 }
 const goBack=()=>{sub=-1;swap(-1,false)};
 $('#back').onclick=goBack;
-document.onclick=e=>{const d=e.target.closest('button')?.dataset;if(d?.fav){favs.has(d.fav)?favs.delete(d.fav):favs.add(d.fav);try{localStorage.setItem('salem-fav',JSON.stringify([...favs]))}catch{}catalog();return}if(d?.sub){sub=+d.sub;swap(cat,true);return}if(d?.cat){sub=-1;if(+d.cat===ALC&&!adult){askAge();return}swap(+d.cat,true)}};
+document.onclick=e=>{const d=e.target.closest('button')?.dataset;if(d?.fav){favs.has(d.fav)?favs.delete(d.fav):favs.add(d.fav);try{localStorage.setItem('salem-fav',JSON.stringify([...favs]))}catch{}catalog();return}if(d?.sub){sub=+d.sub;catalog();return}if(d?.cat){sub=-1;if(+d.cat===ALC&&!adult){askAge();return}swap(+d.cat,true)}};
 let qt;$('#q').oninput=()=>{clearTimeout(qt);qt=setTimeout(catalog,200)};
 $('#more').onclick=()=>{limit+=60;catalog()};
 $('#grid').innerHTML='<div class="sk"></div>'.repeat(8);setTimeout(catalog,600);

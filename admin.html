@@ -38,6 +38,7 @@ dialog #err{color:#d71920;margin:6px 0}
  <label><input name="hidden" type="checkbox">Скрыть с сайта (нет в наличии)</label>
  <p id="err"></p>
  <button id="save">Сохранить</button>
+ <button type="button" id="remove">🗑 Удалить с сайта</button>
  <button type="button" class="alt" id="del"></button>
  <button type="button" class="alt" id="cancel">Отмена</button>
 </form></dialog>
@@ -75,6 +76,7 @@ function open(id){
  e.title.value=g.title;e.price.value=g.price;e.cat.value=g.cat;e.unit.value=g.unit;e.hidden.checked=g.hidden;
  $('#del').hidden=!id||!changed.has(id);
  $('#del').textContent=base.has(id)?'Вернуть как было':'Удалить товар';
+ $('#remove').hidden=!id||g.hidden;
  $('#dlg').showModal();
 }
 async function upload(file,id){
@@ -103,6 +105,7 @@ $('#del').onclick=async()=>{
  if(error||!data.length){$('#err').textContent='Ошибка: '+(error?.message||'нет прав');return}
  changed.delete(cur);$('#dlg').close();render();toast('Готово');
 };
+$('#remove').onclick=()=>{if(confirm('Удалить товар с сайта?')){f.elements.hidden.checked=true;f.requestSubmit()}};
 $('#cancel').onclick=()=>$('#dlg').close();
 $('#new').onclick=()=>open(null);
 $('#q').oninput=render;
