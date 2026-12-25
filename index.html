@@ -195,7 +195,17 @@ body:not(.open) #shade{transition:opacity .55s ease,visibility .55s}}
 #catalog .chips button[data-cat="-1"]{display:none!important}
 #grid button.sub{grid-column:1/-1;display:flex;align-items:center;gap:16px;width:100%;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:inherit;font:600 18px Manrope,sans-serif;text-align:left;cursor:pointer}#grid button.sub i{font-style:normal;font-size:34px;width:62px;height:62px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}#grid button.sub small{display:block;font-weight:400;font-size:12px;opacity:.6}
 </style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#d7192e"><link rel="apple-touch-icon" href="icon-192.png">
-</head><body><div id="load" aria-hidden="true">Сәлем</div>
+<style>
+#tabs{display:flex;gap:8px;overflow-x:auto;margin:8px 0;scrollbar-width:none}#tabs button{flex:none;border:0;border-radius:14px;padding:12px 16px;background:var(--card);color:inherit;font:700 15px Manrope,sans-serif}#tabs button.on{background:var(--red);color:#fff}
+#tools{display:flex;gap:8px;margin:0 0 10px}#tools select{flex:1;min-width:0;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);color:inherit;font:600 15px Manrope,sans-serif}
+#catalog.closed:not(.searching) :is(#tabs,#tools){display:none}
+#grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;gap:10px!important}#grid>h3{grid-column:1/-1}
+#grid .item{position:relative;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;padding:10px;border-radius:18px;contain-intrinsic-size:auto 300px}
+#grid .item i{width:100%;height:140px;background:#fff;font-size:64px;overflow:hidden}#grid .item i img{width:100%;height:100%;object-fit:contain}
+#grid .item span{flex:1;font-size:14px}#grid .item b{font-size:19px;color:var(--red)}
+#grid .qty{flex:none;justify-content:flex-end}#grid .add{width:52px;height:44px;padding:0;font-size:0}#grid .add::after{content:'🛒';font-size:20px}
+#grid .fav{position:absolute;top:12px;right:12px;z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid #ddd;background:#fff;color:#bbb;font-size:18px}#grid .fav.on{color:var(--red)}
+</style></head><body><div id="load" aria-hidden="true">Сәлем</div>
 <header><div class="w"><a class="logo" href="#home">Сәлем</a><nav><a href="#catalog">Каталог</a><a href="#contacts">Контакты</a></nav><a class="cartbtn hc" href="#contacts">📍 Контакты</a><button type="button" class="cartbtn" id="cartbtn" aria-haspopup="dialog">🛒 Корзина <span class="n" id="count">0</span></button></div></header>
 <main class="w">
 <section class="hero" id="home"><div><div class="open24">Открыто круглосуточно</div><h1>Мини-маркет Сәлем</h1><p>Свежие продукты для дома в Астане.</p><div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn" style="background:#ffffff26;color:#fff;border:1px solid #fff8" href="https://2gis.kz/astana/geo/70000001075948594" target="_blank" rel="noopener">📍 Маршрут в 2ГИС</a></div></div><div class="food" aria-hidden="true">🥬🍅🥖<br>🧀🍎🥛</div></section>
@@ -387,6 +397,7 @@ function sortCat(g){
 }
 const origCat=new Map(goods.map(g=>[g.id,g.c]));
 goods.forEach(sortCat);goods.sort((a,b)=>a.c-b.c);
+let favs=new Set();try{favs=new Set(JSON.parse(localStorage.getItem('salem-fav'))||[])}catch{}
 function catalog(){
  const box=$('#chips');
  if(!box.querySelector('button')){
@@ -403,12 +414,19 @@ function catalog(){
    $('#catalog').classList.toggle('searching',!!$('#q').value.trim());
  const words=$('#q').value.trim().toLowerCase().replace(/ё/g,'е').split(/\s+/).filter(Boolean);
   const key=cat+'|'+sub+'|'+words.join(' ');if(key!==lastKey){lastKey=key;limit=60}
-  const secs=sections(cat),menu=secs.length>0&&sub<0&&!words.length;
-  const all=goods.filter(g=>(g.c!=ALC||adult)&&(cat<0||g.c==cat)&&(sub<0||secOf(g)===sub)&&words.every(w=>g.s.includes(w)||g.id===w)),a=all.slice(0,limit);
-  $('#grid').innerHTML=a.map((g,i)=>`${cat<0&&g.c!=a[i-1]?.c?`<h3>${cats[g.c]}</h3>`:''}<article class="item"><i class="c${g.c}" data-ph="${esc(g.id)}">${g.e}</i><span>${esc(g.t)}${g.c==ALC?'<small style="display:block;font-weight:400;font-size:12px;opacity:.6">Самовывоз из магазина · 21+</small>':''}</span><b>${g.p?money(g.p)+'<small>'+unit(g)+'</small>':'<small>Цена уточняется</small>'}</b><div class="qty" data-q="${esc(g.id)}"></div></article>`).join('')||'<p>Ничего не найдено. Измените запрос или категорию.</p>';
-  $('#more').hidden=all.length<=limit;$('#more').textContent='Показать ещё';
-  if(menu){const n=secs.map(()=>0);all.forEach(g=>n[secOf(g)]++);$('#grid').innerHTML=secs.map((x,i)=>n[i]?`<button type="button" class="sub" data-sub="${i}"><i aria-hidden="true">${x.e}</i><span>${x.n}<small>${n[i]} товаров</small></span></button>`:'').join('');$('#more').hidden=true}
-  else if(sub>=0&&secs[sub])$('#grid').insertAdjacentHTML('afterbegin',`<h3>${secs[sub].n}</h3>`);
+  const secs=sections(cat),n=secs.map(()=>0);
+  if(secs.length&&!words.length){goods.forEach(g=>{if(g.c==cat&&(g.c!=ALC||adult))n[secOf(g)]++});if(!n[sub])sub=n.findIndex(x=>x)}else sub=-1;
+  let bar=$('#tabs');if(!bar){$('#grid').insertAdjacentHTML('beforebegin','<div id="tabs"></div><div id="tools"><select id="flt" aria-label="Фильтр"><option value="">⚙ Фильтр: все</option><option value="fav">Избранное</option><option value="0-500">До 500 ₸</option><option value="500-1000">500–1000 ₸</option><option value="1000-1e9">От 1000 ₸</option></select><select id="srt" aria-label="Сортировка"><option value="">⇅ По порядку</option><option value="up">Сначала дешёвые</option><option value="down">Сначала дорогие</option><option value="az">По названию</option></select></div>');bar=$('#tabs');$('#flt').onchange=$('#srt').onchange=()=>{limit=60;catalog()}}
+  bar.innerHTML=sub<0?'':secs.map((x,i)=>n[i]?`<button type="button" data-sub="${i}" class="${i===sub?'on':''}">${x.n}</button>`:'').join('');
+  const on=bar.querySelector('.on');if(on)bar.scrollLeft=on.offsetLeft-bar.offsetLeft-12;
+  const all=goods.filter(g=>(g.c!=ALC||adult)&&(cat<0||g.c==cat)&&(sub<0||secOf(g)===sub)&&words.every(w=>g.s.includes(w)||g.id===w));
+  const f=$('#flt').value,o=$('#srt').value,[lo,hi]=f.split('-').map(Number);
+  let list=!f?all:f==='fav'?all.filter(g=>favs.has(g.id)):all.filter(g=>g.p&&g.p>=lo&&g.p<=hi);
+  if(o)list=[...list].sort((x,y)=>o==='az'?x.t.localeCompare(y.t,'ru'):!x.p-!y.p||(o==='up'?x.p-y.p:y.p-x.p));
+  const a=list.slice(0,limit);
+  $('#grid').innerHTML=a.map((g,i)=>`${cat<0&&!o&&g.c!=a[i-1]?.c?`<h3>${cats[g.c]}</h3>`:''}<article class="item"><button type="button" class="fav${favs.has(g.id)?' on':''}" data-fav="${esc(g.id)}" aria-label="Избранное">♥</button><i class="c${g.c}" data-ph="${esc(g.id)}">${g.e}</i><span>${esc(g.t)}${g.c==ALC?'<small style="display:block;font-weight:400;font-size:12px;opacity:.6">Самовывоз из магазина · 21+</small>':''}</span><b>${g.p?money(g.p)+'<small>'+unit(g)+'</small>':'<small>Цена уточняется</small>'}</b><div class="qty" data-q="${esc(g.id)}"></div></article>`).join('')||'<p>Ничего не найдено. Измените запрос или категорию.</p>';
+  $('#more').hidden=list.length<=limit;$('#more').textContent='Показать ещё';
+  if(!list.length)$('#grid').innerHTML='<p style="grid-column:1/-1">Ничего не найдено. Измените фильтр.</p>';
 paint();loadPhotos();
 }
 function pickCat(on){$('#catalog').classList.toggle('closed',!on);$('#chips').style.display=on?'none':'';$('#back').hidden=!on;($(on?'#back':'#chips')).scrollIntoView({behavior:'instant',block:'start'})}
@@ -424,9 +442,9 @@ function swap(next,on){
  if(!an){go();return}
  an.onfinish=()=>{an.cancel();go()};
 }
-const goBack=()=>{if(sub>=0){sub=-1;swap(cat,true)}else swap(-1,false)};
+const goBack=()=>{sub=-1;swap(-1,false)};
 $('#back').onclick=goBack;
-document.onclick=e=>{const d=e.target.closest('button')?.dataset;if(d?.sub){sub=+d.sub;swap(cat,true);return}if(d?.cat){sub=-1;if(+d.cat===ALC&&!adult){askAge();return}swap(+d.cat,true)}};
+document.onclick=e=>{const d=e.target.closest('button')?.dataset;if(d?.fav){favs.has(d.fav)?favs.delete(d.fav):favs.add(d.fav);try{localStorage.setItem('salem-fav',JSON.stringify([...favs]))}catch{}catalog();return}if(d?.sub){sub=+d.sub;swap(cat,true);return}if(d?.cat){sub=-1;if(+d.cat===ALC&&!adult){askAge();return}swap(+d.cat,true)}};
 let qt;$('#q').oninput=()=>{clearTimeout(qt);qt=setTimeout(catalog,200)};
 $('#more').onclick=()=>{limit+=60;catalog()};
 $('#grid').innerHTML='<div class="sk"></div>'.repeat(8);setTimeout(catalog,600);
