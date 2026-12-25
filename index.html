@@ -193,6 +193,7 @@ body:not(.open) #shade{transition:opacity .55s ease,visibility .55s}}
 #catalog .chips button.full img{width:100%;height:auto;display:block}
 @media(min-width:701px){#catalog .chips{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #catalog .chips button[data-cat="-1"]{display:none!important}
+#grid button.sub{grid-column:1/-1;display:flex;align-items:center;gap:16px;width:100%;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:inherit;font:600 18px Manrope,sans-serif;text-align:left;cursor:pointer}#grid button.sub i{font-style:normal;font-size:34px;width:62px;height:62px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}#grid button.sub small{display:block;font-weight:400;font-size:12px;opacity:.6}
 </style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#d7192e"><link rel="apple-touch-icon" href="icon-192.png">
 </head><body><div id="load" aria-hidden="true">Сәлем</div>
 <header><div class="w"><a class="logo" href="#home">Сәлем</a><nav><a href="#catalog">Каталог</a><a href="#contacts">Контакты</a></nav><a class="cartbtn hc" href="#contacts">📍 Контакты</a><button type="button" class="cartbtn" id="cartbtn" aria-haspopup="dialog">🛒 Корзина <span class="n" id="count">0</span></button></div></header>
@@ -300,6 +301,92 @@ function askAge(){
  document.body.append(w);
 }
 const tiles=['🛒 🛍️ 🧺','🍎 🥕 🥒','🥛 🧀 🧈','🥩 🍗 🌭','🍞 🥐 🥨','🌾 🍝 🍚','🧃 🥤 💧','🍫 🍬 🍪','🍦 🥟 ❄️','🧴 🧽 🧹','🥚 🥫 🫙','🧼 🪥 🧻','🧸 🍼 🐶','🔋 💡 🛒','🍷 🍺 🥂'];
+// АЛКОГОЛЬ: 4 раздела, товар определяется по названию. Элитный — вино и крепкое от ELITE тенге
+const ELITE=9000,SUBS=[['Пиво','🍺'],['Вино','🍷'],['Крепкий алкоголь','🥃'],['Элитный алкоголь','🍾']];
+let sub=-1;
+const BEER=/пиво|пива|пивн|птво|beer|балтика|жигул|жугулев|гусь|gus\b|медвед|дербес|эфес|efes|heineken|хайникен|kronenbourg|holsten|холст|carlsberg|карлсберг|карлзберг|tuborg|krusovice|tsingtao|козел|большой кит|^кит |кружка|гараж|garage|somersby|сомерсби|max ?(&|and)? ?jac|макс джек|тоник|tonic|коктейл|туранский тигр|карагандинское|алматинское|аматинское|bud\b|бад\b|corona|прага|stella|hoegaarden|\bblanc\b|blanck|blank|bremen/;
+const STRONG=/водк|волка|vodka|коньяк|cognac|виск|whisk|бренди|brandy|ром\b|rum\b|джин|gin\b|текила|ликер|liqu|jagermeister|чача|soju|хортиц|арарат|ararat|chivas|beefeater|самогон/;
+const WINE=/вин[оа]|вине\b|винный|wine|vino|шампан|игрист|brut|брют|prosecco|просекко|martini|мартини|вермут|lambrusco|ламбруско|мерло|шамп|полуслад|полусух|buladze|кагор|саперави|ркацители|ркатсители|fragolino|frogolino|frfgolino|madame garcia|алазанск|rumbon|кахети|маresco|maresco|семиз|чилика|кардинал/;
+function subOf(g){const n=g.s;let k;
+ if(/пиво|пива|beer|(^|[ -])тоник|gin tonic|коктейл/.test(n))k=0;
+ else if(/морошка|водк/.test(n))k=2;
+ else if(WINE.test(n)&&!/коньяк|виск|бренди|brandy/.test(n))k=1;
+ else if(STRONG.test(n))k=2;
+ else if(BEER.test(n))k=0;
+ else k=g.p>=2000?2:0;
+ return k&&g.p>=ELITE?3:k}
+// РАЗДЕЛЫ: [категория, название, значок, слова]. Порядок важен — берётся первое совпадение
+const RULES=[
+[11,'Для животных','🐶',/корм |корм$|д\/собак|для собак|д\/кош|для кош|кошек|(^| )щенк|котят|whiskas|вискас|pedigree|педигри|felix|феликс|kitekat|китекет|purina|пурина|дарлинг|(^| )one /],
+[11,'Подгузники и уход','🍼',/подгузн|памперс|pampers|huggies|хаггис|трусики|детск\S* (крем|шампун|мыло|салфет|присып)|соска|бутылочк/],
+[11,'Детское питание','🧸',/фруто ?няня|фрутоняня|агуша|тема |детск\S* (пюре|питани|каша|смесь)|nutrilon|нутрилон|nan |малютка смесь|гербер|gerber/],
+[10,'Зубы','🪥',/зуб\S* ?(паст|щетк|щётк)|^зуб|colgate|колгейт|blend.?a.?med|splat|сплат/],
+[10,'Волосы','🧴',/шампун|бальзам.{0,6}волос|кондиционер д.{0,6}волос|краска д.{0,8}волос|для волос|head ?& ?shoulders|pantene|пантин|syoss|palette|палетт/],
+[10,'Мыло и гели для душа','🧼',/гель д.{0,3}душ|мыло|гель д.{0,6}душа|пена для ванн|соль для ванн|safeguard|palmolive|палмолив/],
+[10,'Гигиена','🧻',/naturella (camomile|ultra|classic|нежная|нормал)|nivea|прокладк|тампон|kotex|котекс|always|discreet|туалетн\S* бумаг|платочк|салфет|ватн|бритв|станок|gillette|дезодор|антиперспир|rexona|презерв|durex|contex/],
+[10,'Крем и косметика','💄',/бальзам д\S* губ|патчи|крем (д|для)|крем.{0,10}(рук|лица|тела|ног)|мицелляр|маска д|помада|eveline|лосьон/],
+[8,'Стирка','🧺',/жидк\S* порошок|порош\S* (авт|abc|доффи|doffi)|abc.{0,8}порош|кондиционер д\S* белья|стирал|порошок стир|д.?стирки|для стирки|капсулы д|ariel|ариэл|tide |тайд|persil|персил|ополаскиват|белизна|отбеливат|lenor|ленор|vanish|ваниш/],
+[8,'Мытьё посуды и уборка','🧽',/посуд|fairy|фейри|чист|domestos|доместос|comet|комет|пемолюкс|губк|тряпк|перчатк|освежит|air ?wick|glade|средство д/],
+[8,'Хозтовары','🧹',/пакет д|мешк\S* (д|для) мусор|мусорн|фольга|пергамент|пленка пищ|батарейк|лампочк|спичк|зажигалк|свеч|стакан|тарелк\S* однораз|вилк|зубочист|скотч|клей /],
+[7,'Мороженое','🍦',/морож|морожн|эскимо|пломбир|фруктовый лед|фруктовый лёд|фриго|magnum|магнат|рожок мор|щербет морож|бахрома|bahroma/],
+[7,'Пельмени и полуфабрикаты','🥟',/пельмен|вареник|манты |котлет|наггет|нагет|блины|блинчик|чебурек|пицца|фарш|стрипс|замор/],
+[9,'Рыба и икра','🐟',/икра|сельдь|скумбри|форель|лосос|семга|кальмар|креветк|крабов|минтай/],
+[12,'Игрушки и канцелярия','✏️',/игрушк|тетрад|ручка |карандаш|фломастер|альбом|пенал|пластилин|слайм|пузыр/],
+[12,'Одежда и для дома','🧦',/носки|колготк|тапочк|полотенц|шлепан/],
+[9,'Яйца','🥚',/^яйц|яйцо курин|яйца курин/],
+[9,'Соусы и приправы к столу','🍅',/кетчуп|майонез|соус|горчиц|аджик|томатн\S* паст|заправка|уксус|хрен стол/],
+[9,'Консервы и соленья','🥫',/консерв|тушен|тушён|сайра|сардин|шпрот|тунец|горбуша|килька|горошек|кукуруза (конс|слад)|оливк|маслин|марин|солен\S* (огур|помид|капуст)|квашен|паштет|ж\/б.{0,6}фасол|икра кабач/],
+[4,'Лапша и пюре быстрого приготовления','🍜',/доширак|роллтон|рамен|ramyun|ramen|биг ?ланч|big ?bon|биг ?бон|лапша (б\/п|быстр)|ласточка|пюре.{0,20}(доширак|роллтон|картоф)|картоф\S* пюре|суп омега/],
+[4,'Чипсы, сухарики и семечки','🥔',/чипс|chips|lays|лейс|сухарик|кириешк|гренк|семеч|семк|попкорн|popcorn|арахис|фисташ|кешью|снек|хрустим|flint|флинт/],
+[5,'Энергетики','⚡',/флеш|энергет|energy|gorilla|горилла|red ?bull|ред ?бул|burn |flash up|adrenaline/],
+[5,'Вода','💧',/^вода|вода (пить|минер|негаз|газ)|минерал|tassay|тассай|боржоми|сарыагаш|bonaqua|асем.?ай|(^| )asu /],
+[5,'Чай, кофе, какао','☕',/чай(?!ный гриб)|кофе|какао|nescafe|нескафе|jacobs|maccoffee|капучино|greenfield|ahmad|ахмад|пиала голд/],
+[5,'Соки и нектары','🧃',/^сок| сок |сок$|нектар|морс|компот|juicy|rich |да.?да|добрый|piko|j-?7/],
+[5,'Газировка и напитки','🥤',/напиток|лимонад|кола|cola|pepsi|пепси|фанта|fanta|спрайт|sprite|тархун|квас|кымыз|шубат|мохито|fuse|фьюс|lipton|ice tea|ai tea|сироп/],
+[3,'Самса и выпечка','🥐',/самса|пирог|пирож|булоч|булк|круассан|круасан|токаш|баурсак/],
+[3,'Хлеб, батон, лаваш','🍞',/хлеб(?!цы)|батон|багет|лаваш|лепешк|нан$/],
+[3,'Сушки, баранки, сухари','🥨',/сушк|баранк|сухар/],
+[3,'Тесто','🫓',/тесто/],
+[6,'Жвачка и леденцы','🍬',/жеват|жвачк|жевач|жев\.|жев |карамел(ь|и)(?!.*(торт|вафл))|orbit|орбит|dirol|дирол|ментос|mentos|леден|чупа|холлс|halls/],
+[6,'Шоколад и батончики','🍫',/шоколад|шокалад|snickers|сникерс|mars |марс |twix|твикс|bounty|баунти|kit ?kat|милка|milka|kinder|киндер|батончик|alpen gold|альпен гол|nutella/],
+[6,'Конфеты и мармелад','🍭',/конфет|мармелад|зефир|пастил|драже|ирис |козинак|халва|рахат.?лукум|щербет|сах\S* вата/],
+[6,'Печенье, вафли, торты','🍪',/печенье|печеньк|вафл|пряник|крекер|торт|пирожн|кекс|рулет|бисквит|чоко ?пай|маффин/],
+[6,'Варенье, мёд, сгущёнка','🍯',/варенье|джем|повидло|(^| )м[её]д( |$)|сгущ/],
+[1,'Сыр и курт','🧀',/(^| )сыр(?!ок)(?!ой)|чечил|брынза|курт|құрт|фета|моцарел|hochland|хохланд|пармезан/],
+[1,'Йогурты, творог и сырки','🍓',/йогурт|творог|творожн|сырок|активиа|actimel|актимель|растишка|даниссимо|чудо /],
+[1,'Молоко, кефир, сметана','🥛',/молоко|кефир|сметан|сливки|айран|ряженк|катык|тан |снежок|milk/],
+[1,'Масло сливочное и маргарин','🧈',/масло (слив|крест|дерев|шокол)|маргарин|спред|(72|82)[.,]5/],
+[2,'Колбасы и деликатесы','🌭',/колбас|сервелат|сосиск|сардельк|ветчин|казы|шужук|салями|бекон|грудинк/],
+[2,'Мясо и птица','🥩',/говядин|говяж|баранин|конин|курин|куриц|окороч|крылыш|филе|(^| )мясо/],
+[4,'Макароны','🍝',/макарон|спагетти|лапша|паста |рожки|вермишел/],
+[4,'Крупы и хлопья','🌾',/(^| )рис |(^| )рис$|греч|крупа|хлопь|овсян|каша|перлов|пшен|манка|горох|фасол|чечевиц|нут |мюсли|хлебц/],
+[4,'Мука, соль, сахар','🧂',/мука|(^| )соль|сахар|дрожж|крахмал|сода пищ|разрыхл/],
+[4,'Растительное масло','🌻',/масло (подс|растит|олив|кукуруз|рафин)|подсолнечн/],
+[4,'Специи','🌶️',/приправ|перец|паприк|лавровый|специи|maggi|магги|укроп сух/],
+[0,'Фрукты','🍎',/^(яблок|банан|апельсин|мандарин|лимон(ы)?( |$)|груш|виноград|персик|абрикос|арбуз|дын|киви|гранат|хурма|слив[аы] |ананас|манго|клубник|черешн|вишня( |$))(?!.*(\d ?(л|мл|гр|г|%)( |$|\.)))/],
+[0,'Овощи и зелень','🥕',/^(картоф|картошк|морков|лук |помидор|томат|огур|капуст|свекл|чеснок|перец болг|баклажан|кабач|тыкв|редис|зелень|укроп|петрушк|гриб|шампиньон)/],
+];
+// Разделы текущей категории: [{n:название,e:значок}]
+function sections(c){
+ if(c===ALC)return SUBS.map(([n,e])=>({n,e}));
+ if(c<0)return [];
+ const list=RULES.filter(r=>r[0]===c).map(r=>({n:r[1],e:r[2]}));
+ return list.length?[...list,{n:'Другое',e:icons[c]}]:[];
+}
+function secOf(g){
+ if(g.c===ALC)return subOf(g);
+ const list=RULES.filter(r=>r[0]===g.c),i=list.findIndex(r=>r[3].test(g.s));
+ return i<0?list.length:i;
+}
+// Переносит товар в нужную категорию по названию. Алкоголь не трогаем и туда не переносим
+function sortCat(g){
+ if(g.c===ALC)return g;
+ const r=RULES.find(r=>r[3].test(g.s));
+ if(r)g.c=r[0];else if(g.c===0)g.c=12;
+ g.e=icons[g.c];return g;
+}
+const origCat=new Map(goods.map(g=>[g.id,g.c]));
+goods.forEach(sortCat);goods.sort((a,b)=>a.c-b.c);
 function catalog(){
  const box=$('#chips');
  if(!box.querySelector('button')){
@@ -315,10 +402,13 @@ function catalog(){
  }
    $('#catalog').classList.toggle('searching',!!$('#q').value.trim());
  const words=$('#q').value.trim().toLowerCase().replace(/ё/g,'е').split(/\s+/).filter(Boolean);
-  const key=cat+'|'+words.join(' ');if(key!==lastKey){lastKey=key;limit=60}
-  const all=goods.filter(g=>(g.c!=ALC||adult)&&(cat<0||g.c==cat)&&words.every(w=>g.s.includes(w)||g.id===w)),a=all.slice(0,limit);
+  const key=cat+'|'+sub+'|'+words.join(' ');if(key!==lastKey){lastKey=key;limit=60}
+  const secs=sections(cat),menu=secs.length>0&&sub<0&&!words.length;
+  const all=goods.filter(g=>(g.c!=ALC||adult)&&(cat<0||g.c==cat)&&(sub<0||secOf(g)===sub)&&words.every(w=>g.s.includes(w)||g.id===w)),a=all.slice(0,limit);
   $('#grid').innerHTML=a.map((g,i)=>`${cat<0&&g.c!=a[i-1]?.c?`<h3>${cats[g.c]}</h3>`:''}<article class="item"><i class="c${g.c}" data-ph="${esc(g.id)}">${g.e}</i><span>${esc(g.t)}${g.c==ALC?'<small style="display:block;font-weight:400;font-size:12px;opacity:.6">Самовывоз из магазина · 21+</small>':''}</span><b>${g.p?money(g.p)+'<small>'+unit(g)+'</small>':'<small>Цена уточняется</small>'}</b><div class="qty" data-q="${esc(g.id)}"></div></article>`).join('')||'<p>Ничего не найдено. Измените запрос или категорию.</p>';
   $('#more').hidden=all.length<=limit;$('#more').textContent='Показать ещё';
+  if(menu){const n=secs.map(()=>0);all.forEach(g=>n[secOf(g)]++);$('#grid').innerHTML=secs.map((x,i)=>n[i]?`<button type="button" class="sub" data-sub="${i}"><i aria-hidden="true">${x.e}</i><span>${x.n}<small>${n[i]} товаров</small></span></button>`:'').join('');$('#more').hidden=true}
+  else if(sub>=0&&secs[sub])$('#grid').insertAdjacentHTML('afterbegin',`<h3>${secs[sub].n}</h3>`);
 paint();loadPhotos();
 }
 function pickCat(on){$('#catalog').classList.toggle('closed',!on);$('#chips').style.display=on?'none':'';$('#back').hidden=!on;($(on?'#back':'#chips')).scrollIntoView({behavior:'instant',block:'start'})}
@@ -334,8 +424,9 @@ function swap(next,on){
  if(!an){go();return}
  an.onfinish=()=>{an.cancel();go()};
 }
-$('#back').onclick=()=>swap(-1,false);
-document.onclick=e=>{const d=e.target.closest('button')?.dataset;if(d?.cat){if(+d.cat===ALC&&!adult){askAge();return}swap(+d.cat,true)}};
+const goBack=()=>{if(sub>=0){sub=-1;swap(cat,true)}else swap(-1,false)};
+$('#back').onclick=goBack;
+document.onclick=e=>{const d=e.target.closest('button')?.dataset;if(d?.sub){sub=+d.sub;swap(cat,true);return}if(d?.cat){sub=-1;if(+d.cat===ALC&&!adult){askAge();return}swap(+d.cat,true)}};
 let qt;$('#q').oninput=()=>{clearTimeout(qt);qt=setTimeout(catalog,200)};
 $('#more').onclick=()=>{limit+=60;catalog()};
 $('#grid').innerHTML='<div class="sk"></div>'.repeat(8);setTimeout(catalog,600);
@@ -350,7 +441,7 @@ bar.onpointermove=e=>{if(!drag||(!moved&&Math.abs(e.clientX-start)<8))return;mov
 bar.onpointerup=e=>{if(!drag)return;drag=false;bar.classList.remove('drag');if(!moved)return;const i=Math.round(pos(e));if(i==2){toggle(true);sync();return}pick(i);lock=Date.now()+900;$(tabs[i].getAttribute('href')).scrollIntoView()};
 bar.onpointercancel=()=>{drag=false;bar.classList.remove('drag')};
 bar.addEventListener('click',e=>{if(moved){moved=false;e.preventDefault();e.stopPropagation();return}const i=tabs.indexOf(e.target.closest('#bar>*'));if(i>=0&&i<2){pick(i);lock=Date.now()+900}},true);
-$('#backbar').onclick=()=>{if(!$('#back').hidden)swap(-1,false);else scrollTo({top:0,behavior:'smooth'})};
+$('#backbar').onclick=()=>{if(!$('#back').hidden)goBack();else scrollTo({top:0,behavior:'smooth'})};
 function sync(){pick($('#catalog').getBoundingClientRect().top<innerHeight*.4?1:0)}
 addEventListener('scroll',()=>{const y=scrollY;bar.classList.toggle('small',y>last&&y>200);last=y;if(!drag&&Date.now()>lock)sync()},{passive:true});
 sync();
@@ -551,6 +642,7 @@ paint();
   if(!/^[\w-]+$/.test(x.id)||!cats[x.cat])continue;
   if(x.hidden){gone.add(x.id);continue}
   const g={id:x.id,t:x.title,p:x.price,c:x.cat,u:['кг','л'].includes(x.unit)?x.unit:'',img:x.image,e:icons[x.cat],s:x.title.toLowerCase().replace(/ё/g,'е')};
+  if(!origCat.has(x.id)||origCat.get(x.id)===x.cat)sortCat(g);
   if(pos.has(x.id))goods[pos.get(x.id)]=g;else goods.push(g);
  }
  goods.splice(0,goods.length,...goods.filter(g=>!gone.has(g.id)).sort((a,b)=>a.c-b.c));
