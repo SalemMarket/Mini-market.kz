@@ -184,7 +184,10 @@ html{scroll-behavior:smooth}
 <label>Имя<input name="name" autocomplete="name" maxlength="60"></label>
 <label>Номер телефона<input name="phone" type="tel" autocomplete="tel" placeholder="+7 7__ ___ __ __" maxlength="20"></label>
 <small>Алкоголь не доставляется: заберите его в магазине с удостоверением личности.</small>
+<label>Имя плательщика в Kaspi<input name="payer" maxlength="60" placeholder="Например: Багдаулет Н."></label>
 <label>Адрес доставки<input name="address" autocomplete="street-address" maxlength="200"></label>
+<button class="add" type="button" id="geo">📍 Моё местоположение в 2ГИС</button>
+<small id="geoinfo" role="status"></small>
 <label>Комментарий к заказу<textarea name="comment" rows="3" maxlength="500" placeholder="Необязательно"></textarea></label>
 <p class="err" role="alert"></p>
 <button class="btn" type="button" id="pay" style="background:#f14635;color:#fff">💳 Оплатить через Kaspi</button>
@@ -352,13 +355,13 @@ document.addEventListener('click',e=>{
 addEventListener('storage',e=>{if(e.key===KEY){cart=readCart();paint()}});
 function orderText(f){
  const lines=Object.entries(cart).map(([id,n])=>`${byId[id].t} × ${n}${byId[id].u?' '+byId[id].u:''} — ${byId[id].p?money(byId[id].p*n):'цена уточняется'}${byId[id].c==ALC?' (САМОВЫВОЗ, проверить 21+)':''}`);
- return ['🛒 НОВЫЙ ЗАКАЗ — СӘЛЕМ','',`👤 Имя: ${f.name}`,`📞 Телефон: ${f.phone}`,`📍 Адрес: ${f.address||'самовывоз из магазина'}`,...(f.comment?[`💬 Комментарий: ${f.comment}`]:[]),'','📦 ТОВАРЫ:',...lines,'',`💰 ИТОГО: ${money(total())}${Object.keys(cart).some(id=>!byId[id].p)?' + товары с ценой по уточнению':''}`].join('\n');
+ return ['🛒 НОВЫЙ ЗАКАЗ — СӘЛЕМ','',`👤 Имя: ${f.name}`,`📞 Телефон: ${f.phone}`,...(f.payer?[`💳 Плательщик в Kaspi: ${f.payer}`]:[]),`📍 Адрес: ${f.address||(geoLink?'по геоточке':'самовывоз из магазина')}`,...(geoLink?[`🗺 2ГИС: ${geoLink}`]:[]),...(f.comment?[`💬 Комментарий: ${f.comment}`]:[]),'','📦 ТОВАРЫ:',...lines,'',`💰 ИТОГО: ${money(total())}${Object.keys(cart).some(id=>!byId[id].p)?' + товары с ценой по уточнению':''}`].join('\n');
 }
 function sendOrder(){
  const form=$('#order'),el=form.elements,f={};
- for(const k of['name','phone','address','comment'])f[k]=el[k].value.trim();
+ for(const k of['name','phone','payer','address','comment'])f[k]=el[k].value.trim();
  const digits=f.phone.replace(/\D/g,'').length;
- const bad=[['name',f.name.length<2,'Укажите имя'],['phone',!/^[+\d\s()-]+$/.test(f.phone)||digits<10||digits>15,'Укажите номер телефона, не менее 10 цифр'],['address',Object.keys(cart).some(id=>byId[id].c!=ALC)&&f.address.length<5,'Укажите адрес доставки']].filter(x=>x[1]);
+ const bad=[['name',f.name.length<2,'Укажите имя'],['phone',!/^[+\d\s()-]+$/.test(f.phone)||digits<10||digits>15,'Укажите номер телефона, не менее 10 цифр'],['address',Object.keys(cart).some(id=>byId[id].c!=ALC)&&f.address.length<5&&!geoLink,'Укажите адрес доставки']].filter(x=>x[1]);
  for(const k of['name','phone','address'])el[k].setAttribute('aria-invalid',bad.some(x=>x[0]===k));
  form.querySelector('.err').textContent=bad.map(x=>x[2]).join('. ');
  if(!Object.keys(cart).length){toast('Корзина пуста');return}
@@ -372,6 +375,20 @@ function sendOrder(){
  if(payNext){$('#payinfo').textContent='Сумма к оплате: '+money(total())+'. Отправьте заказ в WhatsApp и вернитесь на сайт: Kaspi откроется сам.';$('#payinfo').scrollIntoView({block:'nearest'})}
 }
 $('#send').onclick=sendOrder;
+let geoLink='';
+$('#geo').onclick=()=>{
+ const info=$('#geoinfo'),later=' Напишите адрес или после заказа отправьте геопозицию в WhatsApp (скрепка → Местоположение).';
+ const fail=why=>{info.textContent=why+later};
+ if(!window.isSecureContext||location.protocol==='file:'||location.protocol==='content:'){fail('Геолокация работает только на сайте с https, а не в открытом файле.');return}
+ if(!navigator.geolocation){fail('Браузер не поддерживает геолокацию.');return}
+ info.textContent='Определяем местоположение…';
+ const t=setTimeout(()=>fail('Браузер не отвечает. Откройте сайт в Chrome или Safari.'),20000);
+ navigator.geolocation.getCurrentPosition(p=>{
+  clearTimeout(t);
+  geoLink=`https://2gis.kz/geo/${p.coords.longitude.toFixed(6)},${p.coords.latitude.toFixed(6)}`;
+  info.innerHTML=`✅ Точка добавлена к заказу. <a href="${geoLink}" target="_blank" rel="noopener">Проверить в 2ГИС</a>`;
+ },e=>{clearTimeout(t);fail(e.code===1?'Доступ к геолокации запрещён. Разрешите его в настройках браузера.':e.code===3?'Слишком долго. Включите GPS и нажмите ещё раз.':'Не удалось определить. Включите GPS.')},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+};
 let payNext=false;
 document.addEventListener('visibilitychange',()=>{if(payNext&&document.visibilityState==='visible'){payNext=false;location.href=CONFIG.kaspi}});
 $('#pay').onclick=()=>{
