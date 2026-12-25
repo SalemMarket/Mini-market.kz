@@ -46,7 +46,7 @@ dialog #err{color:#d71920;margin:6px 0}
 <script>
 const $=s=>document.querySelector(s),f=$('#edit');
 const db=supabase.createClient('https://lgowqltbpqbvugixxjbh.supabase.co','sb_publishable_vZx-Gl7YhWZFtmoCA9uMqw_jsuyrR7G');
-const cats=["Овощи и фрукты","Молочные продукты","Мясо и птица","Хлеб и выпечка","Бакалея","Напитки","Сладости","Замороженные продукты","Хозтовары и бытовая химия","Яйца, соусы и консервы","Красота и гигиена","Для детей и животных","Другое"];
+const cats=["Овощи и фрукты","Молочные продукты","Мясо и птица","Хлеб и выпечка","Бакалея","Напитки","Сладости","Замороженные продукты","Хозтовары и бытовая химия","Яйца, соусы и консервы","Красота и гигиена","Для детей и животных","Другое","Алкоголь 21+"];
 f.elements.cat.innerHTML=cats.map((c,i)=>`<option value="${i}">${c}</option>`).join('');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 let base=new Map(),changed=new Map(),cur=null,t;
