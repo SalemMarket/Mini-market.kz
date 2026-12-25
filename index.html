@@ -47,7 +47,7 @@ aside{position:fixed;z-index:20;top:0;bottom:0;right:0;width:min(400px,100%);bac
 #toast{position:fixed;z-index:30;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));background:#34373e;color:#fff;border-radius:16px;padding:12px 18px;width:max-content;max-width:90%;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.3s}#toast.show{opacity:1;transform:translate(-50%,0)}
 #bar{display:none}footer{text-align:center;color:var(--mute);padding:30px 16px}
 @media(max-width:700px){nav,header .btn{display:none}.hero,.info{grid-template-columns:1fr}.hero{padding:30px 20px}.grid{grid-template-columns:1fr 1fr;gap:10px}
-#bar{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;z-index:8;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);text-align:center;font-weight:600;font-size:13px}#bar>*{padding:18px 0}}
+#bar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;z-index:8;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);text-align:center;font-weight:600;font-size:13px}#bar>*{padding:18px 0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 h1,h2,.logo{font-family:Unbounded,Manrope,sans-serif;font-weight:600;letter-spacing:-.02em}h1{font-size:clamp(28px,5vw,50px);line-height:1.18}h2{font-size:24px;margin-top:52px}
 .hero{min-height:380px;background:radial-gradient(circle at 82% 25%,#ff6b6b88,transparent 45%),linear-gradient(125deg,#d7192d,#7d0715);box-shadow:0 24px 50px #9d0b1d40}
@@ -69,7 +69,7 @@ aside{border-radius:24px 0 0 24px;box-shadow:-20px 0 50px #0003;transition:trans
 html,body{overflow-x:clip;max-width:100%;overscroll-behavior-x:none}.item,.hero>*,.info>*{min-width:0}.item span,.item b{overflow-wrap:anywhere}.chips{overscroll-behavior-x:contain}
 @media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero,.info{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){#bar{padding-left:6px;padding-right:6px;border-radius:32px;touch-action:none;user-select:none;-webkit-user-select:none;backdrop-filter:blur(22px) saturate(1.8);transition:transform .5s cubic-bezier(.3,1.3,.5,1)}
-#bar:before{content:"";position:absolute;top:5px;bottom:5px;left:6px;width:calc((100% - 12px)/3);border-radius:26px;background:color-mix(in srgb,var(--ink) 11%,transparent);box-shadow:inset 0 1px 1px #ffffff55,inset 0 -1px 1px #0002;translate:calc(var(--x,0)*100%) 0;transition:translate .55s cubic-bezier(.32,1.5,.5,1),scale .25s}
+#bar:before{content:"";position:absolute;top:5px;bottom:5px;left:6px;width:calc((100% - 12px)/4);border-radius:26px;background:color-mix(in srgb,var(--ink) 11%,transparent);box-shadow:inset 0 1px 1px #ffffff55,inset 0 -1px 1px #0002;translate:calc(var(--x,0)*100%) 0;transition:translate .55s cubic-bezier(.32,1.5,.5,1),scale .25s}
 #bar.drag:before{scale:1.1 1.14;transition:scale .2s}#bar>*{position:relative;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}#bar i{transition:scale .45s cubic-bezier(.3,1.8,.5,1)}#bar .on i{scale:1.2}#bar.small{transform:translateY(5px) scale(.9)}}
 .open24{display:inline-flex;align-items:center;gap:8px;background:#ffffff22;border:1px solid #ffffff44;border-radius:99px;padding:6px 14px;margin-bottom:16px;font-weight:600;font-size:13px}.open24:before{content:"";width:8px;height:8px;border-radius:50%;background:#5dff9b}
 #catalog .chips{position:sticky;top:calc(69px + env(safe-area-inset-top,0px));z-index:5;margin:0 -16px 8px;padding:10px 16px;background:var(--bg)}
@@ -201,7 +201,7 @@ body:not(.open) #shade{transition:opacity .55s ease,visibility .55s}}
 <section id="catalog" class="closed"><input id="q" type="search" placeholder="Найти продукт" aria-label="Поиск"><button type="button" class="vbtn" id="vopen" aria-haspopup="dialog">🎤 Заказать голосом</button><button type="button" class="btn" id="back" hidden>← Все категории</button><div class="chips" id="chips"></div><div class="grid" id="grid"></div><button type="button" class="btn" id="more" hidden style="margin:16px auto;display:block">Показать ещё</button></section>
 <section id="contacts"><h2>Контакты</h2><div class="info"><div class="panel"><p><b>Адрес</b><br>г. Астана, ЖК Sat City, блок L</p><p><b>Телефон</b><br><a href="tel:+77472894884">+7 747 289 4884</a></p><p><b>График работы</b><br>Круглосуточно</p></div><div class="map"><b>📍 Астана</b><span>ЖК Sat City, блок L</span><a class="btn" href="https://2gis.kz/astana/geo/70000001075948594" target="_blank" rel="noopener">Открыть 2ГИС</a></div></div></section>
 </main><footer>Мини-маркет «Сәлем». Наличие и цены уточняются при подтверждении заказа. Часть фото: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (CC BY-SA).</footer>
-<div id="bar"><a href="#home"><i>🏠</i>Главная</a><a href="#catalog"><i>🛍️</i>Каталог</a><button type="button" id="cartbar" aria-haspopup="dialog"><i>🛒</i>Корзина <span class="n" id="count2">0</span></button></div>
+<div id="bar"><a href="#home"><i>🏠</i>Главная</a><a href="#catalog"><i>🛍️</i>Каталог</a><button type="button" id="cartbar" aria-haspopup="dialog"><i>🛒</i>Корзина <span class="n" id="count2">0</span></button><button type="button" id="backbar"><i>⬅️</i>Назад</button></div>
 <div id="shade"></div>
 <aside id="cart" role="dialog" aria-modal="true" aria-labelledby="ct">
 <div class="head"><h2 id="ct">Корзина</h2><button type="button" class="step" id="close" aria-label="Закрыть корзину">✕</button></div>
@@ -344,12 +344,13 @@ if(!calm){const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecti
 const bar=$('#bar'),tabs=[...bar.children];
 let drag=false,moved=false,start=0,lock=0,last=0;
 function pick(i){bar.style.setProperty('--x',i);tabs.forEach((t,k)=>t.classList.toggle('on',k==i))}
-const pos=e=>{const r=bar.getBoundingClientRect();return Math.max(0,Math.min(2,(e.clientX-r.left-6)/((r.width-12)/3)-.5))};
+const pos=e=>{const r=bar.getBoundingClientRect();return Math.max(0,Math.min(2,(e.clientX-r.left-6)/((r.width-12)/4)-.5))};
 bar.onpointerdown=e=>{drag=true;moved=false;start=e.clientX};
 bar.onpointermove=e=>{if(!drag||(!moved&&Math.abs(e.clientX-start)<8))return;moved=true;bar.setPointerCapture(e.pointerId);bar.classList.add('drag');bar.style.setProperty('--x',pos(e))};
 bar.onpointerup=e=>{if(!drag)return;drag=false;bar.classList.remove('drag');if(!moved)return;const i=Math.round(pos(e));if(i==2){toggle(true);sync();return}pick(i);lock=Date.now()+900;$(tabs[i].getAttribute('href')).scrollIntoView()};
 bar.onpointercancel=()=>{drag=false;bar.classList.remove('drag')};
 bar.addEventListener('click',e=>{if(moved){moved=false;e.preventDefault();e.stopPropagation();return}const i=tabs.indexOf(e.target.closest('#bar>*'));if(i>=0&&i<2){pick(i);lock=Date.now()+900}},true);
+$('#backbar').onclick=()=>{if(!$('#back').hidden)swap(-1,false);else scrollTo({top:0,behavior:'smooth'})};
 function sync(){pick($('#catalog').getBoundingClientRect().top<innerHeight*.4?1:0)}
 addEventListener('scroll',()=>{const y=scrollY;bar.classList.toggle('small',y>last&&y>200);last=y;if(!drag&&Date.now()>lock)sync()},{passive:true});
 sync();
