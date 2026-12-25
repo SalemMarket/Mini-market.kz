@@ -27,6 +27,7 @@ dialog #err{color:#d71920;margin:6px 0}
  <button id="new">+ Добавить товар</button>
  <input id="q" type="search" placeholder="Поиск: название или штрихкод">
  <div id="list"></div>
+ <button type="button" class="alt" id="more" hidden>Показать ещё</button>
 </section>
 </main>
 <dialog id="dlg"><form id="edit">
@@ -65,11 +66,15 @@ async function load(){
  render();
 }
 const get=id=>changed.get(id)||base.get(id);
+let limit=100;
 function render(){
  const w=$('#q').value.trim().toLowerCase().replace(/ё/g,'е').split(/\s+/).filter(Boolean);
  const ids=[...new Set([...changed.keys(),...base.keys()])].filter(id=>{const g=get(id),s=g.title.toLowerCase().replace(/ё/g,'е');return w.every(x=>s.includes(x)||id===x)});
- $('#list').innerHTML=`<p>Найдено: ${ids.length}</p>`+ids.slice(0,50).map(id=>{const g=get(id);return `<div class="it${g.hidden?' off':''}" data-id="${esc(id)}"><b>${g.price} ₸</b>${esc(g.title)}${g.hidden?' · скрыт':''}</div>`}).join('');
+ $('#list').innerHTML=`<p>Найдено: ${ids.length}</p>`+ids.slice(0,limit).map(id=>{const g=get(id);return `<div class="it${g.hidden?' off':''}" data-id="${esc(id)}"><b>${g.price} ₸</b>${esc(g.title)}${g.hidden?' · скрыт':''}</div>`}).join('');
+ $('#more').hidden=ids.length<=limit;
 }
+$('#more').onclick=()=>{limit+=100;render()};
+if(window.IntersectionObserver)new IntersectionObserver(es=>{if(es[0].isIntersecting&&!$('#more').hidden)$('#more').click()},{rootMargin:'400px'}).observe($('#more'));
 function open(id){
  cur=id;const g=id?get(id):{title:'',price:0,cat:0,unit:'',hidden:false},e=f.elements;
  f.reset();$('#err').textContent='';
@@ -108,7 +113,7 @@ $('#del').onclick=async()=>{
 $('#remove').onclick=()=>{if(confirm('Удалить товар с сайта?')){f.elements.hidden.checked=true;f.requestSubmit()}};
 $('#cancel').onclick=()=>$('#dlg').close();
 $('#new').onclick=()=>open(null);
-$('#q').oninput=render;
+$('#q').oninput=()=>{limit=100;render()};
 $('#list').onclick=e=>{const d=e.target.closest('[data-id]');if(d)open(d.dataset.id)};
 async function show(session){
  $('#login').hidden=!!session;$('#panel').hidden=$('#out').hidden=!session;
