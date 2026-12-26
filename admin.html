@@ -18,6 +18,32 @@ dialog #err{color:#d71920;margin:6px 0}
 .bar{display:flex;gap:6px;overflow-x:auto;padding:4px 0}.bar button{width:auto;flex:none;margin:0;padding:8px 12px;background:#e8e8e8;color:#222;font-size:14px}.bar button.on{background:#d71920;color:#fff}
 .it button.copy{display:inline-block;margin-right:6px!important;width:auto;margin:8px 0 0;padding:6px 10px;font-size:13px;background:#e8e8e8;color:#222}
 .it{overflow:hidden}.it img.ph{float:left;width:64px;height:64px;object-fit:contain;margin-right:10px;border-radius:8px;background:#fff}#prev{display:block;max-width:100%;max-height:180px;margin:8px auto 0}#prev[hidden]{display:none}
+/* Плавные переходы в стиле iOS */
+:root{--spring:linear(0,.009,.035 2.1%,.141 4.4%,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1);--ease:cubic-bezier(.32,.72,0,1);interpolate-size:allow-keywords;view-transition-name:none}
+header{position:sticky;top:0;z-index:5;background:#d71920d9;-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%)}
+button,.it,summary{-webkit-tap-highlight-color:transparent}
+button{transition:scale .45s var(--spring),background-color .25s,color .25s}
+button:active{scale:.95;transition-duration:.1s}
+.it{transition:scale .45s var(--spring),opacity .3s}
+.it:active:not(:has(button:active)){scale:.975;transition-duration:.12s}
+input,select{transition:border-color .25s,box-shadow .25s}
+input:focus,select:focus{outline:0;border-color:#d71920;box-shadow:0 0 0 4px #d7192026}
+dialog{margin:auto auto 0;width:100%;max-height:92dvh;border-radius:28px 28px 0 0;opacity:0;translate:0 100%;transition:translate .45s var(--ease),opacity .3s,overlay .45s allow-discrete,display .45s allow-discrete}
+dialog[open]{opacity:1;translate:0 0;transition-duration:.6s}
+dialog::backdrop{background:#0000;transition:background-color .45s,backdrop-filter .45s,overlay .45s allow-discrete,display .45s allow-discrete}
+dialog[open]::backdrop{background:#0006;backdrop-filter:blur(6px)}
+@starting-style{dialog[open]{opacity:0;translate:0 100%}dialog[open]::backdrop{background:#0000;backdrop-filter:blur(0)}}
+#msg{border-radius:22px;text-align:center;opacity:0;translate:0 30px;scale:.9;transition:opacity .3s,translate .5s var(--spring),scale .5s var(--spring),display .5s allow-discrete}
+#msg[style*="block"]{opacity:1;translate:0 0;scale:1}
+@starting-style{#msg[style*="block"]{opacity:0;translate:0 30px;scale:.9}}
+details::details-content{height:0;overflow:clip;transition:height .45s var(--ease),content-visibility .45s allow-discrete}
+details[open]::details-content{height:auto}
+#list{view-transition-name:list}
+::view-transition-old(list){animation:.15s both out}
+::view-transition-new(list){animation:.45s var(--ease) both in}
+@keyframes out{to{opacity:0}}
+@keyframes in{from{opacity:0;translate:0 16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after,::details-content,::backdrop{transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 </style></head><body>
 <header><strong>Сәлем · Админ</strong><button id="out" hidden>Выйти</button></header>
 <main>
@@ -266,4 +292,34 @@ async function loadReviews(){
   box.append(d);
  }
 }
-</script></body></html>
+</script><script>
+// плавная смена категорий, позиция прокрутки полосок сохраняется
+$('#cats').onclick=$('#subs').onclick=e=>{
+ if(!e.target.closest('button'))return;
+ const run=()=>{const c=$('#cats').scrollLeft,s=$('#subs').scrollLeft,isCat=!!e.target.closest('#cats');pick(e);$('#cats').scrollLeft=c;$('#subs').scrollLeft=isCat?0:s};
+ document.startViewTransition?document.startViewTransition(run):run();
+};
+</script>
+<canvas id="snow" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8"></canvas>
+<script>
+// жауып тұрған қар
+(()=>{
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const c=$('#snow'),x=c.getContext('2d');let W,H,last=0;
+ const size=()=>{const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)};
+ size();addEventListener('resize',size);
+ const flakes=Array.from({length:70},()=>{const z=Math.random();return{x:Math.random()*W,y:Math.random()*H,r:1.2+z*2.8,v:18+z*42,p:Math.random()*6.3,a:.45+z*.4}});
+ requestAnimationFrame(function tick(t){
+  const dt=Math.min((t-last)/1000,.05);last=t;x.clearRect(0,0,W,H);
+  for(const f of flakes){
+   f.y+=f.v*dt;f.p+=dt;const px=f.x+Math.sin(f.p)*14;
+   if(f.y>H+6){f.y=-6;f.x=Math.random()*W}
+   const g=x.createRadialGradient(px,f.y,0,px,f.y,f.r*1.6);
+   g.addColorStop(0,`rgba(255,255,255,${f.a+.2})`);g.addColorStop(.55,`rgba(160,195,235,${f.a})`);g.addColorStop(1,'rgba(160,195,235,0)');
+   x.fillStyle=g;x.beginPath();x.arc(px,f.y,f.r*1.6,0,7);x.fill();
+  }
+  requestAnimationFrame(tick);
+ });
+})();
+</script>
+</body></html>
