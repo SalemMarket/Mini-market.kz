@@ -427,7 +427,7 @@ function catalog(){
   let bar=$('#tabs');if(!bar){$('#grid').insertAdjacentHTML('beforebegin','<div id="tabs"></div><div id="tools"><select id="flt" aria-label="Фильтр"><option value="">⚙ Фильтр: все</option><option value="fav">Избранное</option><option value="0-500">До 500 ₸</option><option value="500-1000">500–1000 ₸</option><option value="1000-1e9">От 1000 ₸</option></select><select id="srt" aria-label="Сортировка"><option value="">⇅ По порядку</option><option value="up">Сначала дешёвые</option><option value="down">Сначала дорогие</option><option value="az">По названию</option></select></div>');bar=$('#tabs');$('#flt').onchange=$('#srt').onchange=()=>{limit=60;catalog()}}
   bar.innerHTML=sub<0?'':secs.map((x,i)=>n[i]?`<button type="button" data-sub="${i}" class="${i===sub?'on':''}">${x.n}</button>`:'').join('');
   const on=bar.querySelector('.on');if(on)bar.scrollLeft=on.offsetLeft-bar.offsetLeft-12;
-  const all=goods.filter(g=>(g.c!=ALC||adult)&&(cat<0||g.c==cat)&&(sub<0||secOf(g)===sub)&&words.every(w=>g.s.includes(w)||g.id===w));
+  const all=goods.filter(g=>(g.c!=ALC||adult)&&(cat<0||g.c==cat)&&(sub<0||secOf(g)===sub)&&words.every(w=>g.id===w||variants(w).some(v=>g.s.includes(v))));
   const f=$('#flt').value,o=$('#srt').value,[lo,hi]=f.split('-').map(Number);
   let list=!f?all:f==='fav'?all.filter(g=>favs.has(g.id)):all.filter(g=>g.p&&g.p>=lo&&g.p<=hi);
   if(o)list=[...list].sort((x,y)=>o==='az'?x.t.localeCompare(y.t,'ru'):!x.p-!y.p||(o==='up'?x.p-y.p:y.p-x.p));
@@ -454,6 +454,9 @@ function swap(next,on){
 const goBack=()=>{sub=-1;swap(-1,false)};
 $('#back').onclick=goBack;
 document.onclick=e=>{const d=e.target.closest('button')?.dataset;if(d?.fav){favs.has(d.fav)?favs.delete(d.fav):favs.add(d.fav);try{localStorage.setItem('salem-fav',JSON.stringify([...favs]))}catch{}catalog();return}if(d?.sub){sub=+d.sub;catalog();return}if(d?.cat){sub=-1;if(+d.cat===ALC&&!adult){askAge();return}swap(+d.cat,true)}};
+// ПОИСК: русское и английское написание брендов
+const SYN=[['pepsi','пепси'],['coca','кока'],['cola','кола'],['fanta','фанта'],['sprite','спрайт'],['lipton','липтон'],['fuse','фьюс'],['red bull','redbull','ред бул','редбул'],['gorilla','горилла'],['maxi','макси'],['piko','пико'],['gracio','грацио'],['asu','асу'],['turan','туран'],['snickers','сникерс'],['twix','твикс'],['mars','марс'],['bounty','баунти'],['kitkat','kit kat','киткат','кит кат'],['milka','милка'],['lays','lay\'s','лейс','лейс'],['nescafe','нескафе'],['jacobs','якобс'],['rakhat','рахат']];
+const variants=w=>[w,...(w.length<3?[]:SYN.filter(g=>g.some(x=>x.startsWith(w))).flat())];
 let qt;$('#q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{catalog();if($('#q').value.trim())$('#q').scrollIntoView({block:'start',behavior:'smooth'})},200)};
 $('#more').onclick=()=>{limit+=60;catalog()};
 $('#grid').innerHTML='<div class="sk"></div>'.repeat(8);setTimeout(catalog,600);
@@ -594,7 +597,7 @@ const SKIP=/^(и|және|тағы|еще|мне|нам|пожалуйста|д�
 const stem=w=>w.length>4?w.slice(0,-1):w;
 function match(words){
   const st=words.map(stem);
-  return goods.filter(g=>g.c!=ALC||adult).map(g=>{let sc=0;for(const w of st){const i=g.s.indexOf(w);if(i<0)return null;sc+=i===0?0:/[^a-zа-яәіңғүұқөһ]/.test(g.s[i-1])?1:5}return[sc,g.s.length,g.id]}).filter(Boolean).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,30).map(x=>x[2]);
+  return goods.filter(g=>g.c!=ALC||adult).map(g=>{let sc=0;for(const w of st){const i=variants(w).map(v=>g.s.indexOf(v)).find(i=>i>=0)??-1;if(i<0)return null;sc+=i===0?0:/[^a-zа-яәіңғүұқөһ]/.test(g.s[i-1])?1:5}return[sc,g.s.length,g.id]}).filter(Boolean).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,30).map(x=>x[2]);
 }
 function parse(text){
   const found=[],unknown=[];
