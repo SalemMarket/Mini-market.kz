@@ -406,6 +406,9 @@ function reveal(){
  revealer=new IntersectionObserver(es=>{let i=0;es.forEach(x=>{if(!x.isIntersecting)return;const el=x.target;revealer.unobserve(el);el.style.opacity='';el.animate([{opacity:0,transform:'translateY(36px) scale(.94)'},{opacity:1,transform:'none'}],{duration:600,delay:Math.min(i++,5)*60,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'})})});
  document.querySelectorAll('#grid .item:not([data-seen]),#grid .item[style*="opacity: 0"]').forEach(el=>{el.dataset.seen=1;el.style.opacity='0';revealer.observe(el)});
 }
+// НАПИТКИ: эти бренды показываются первыми, в таком порядке
+const TOP=['natakhtari|натахтари','kazbegi|казбеги','asu|асу','tassay|тассай|тасай','red ?bull|ред ?булл?','flash|флеш|флэш','dizzy|диззи|дизи','ava|ава','riks|рикс','золотое кольцо','holiday|холидей|холидэй','nabeghlavi|набеглави','samal|самал','turan|туран','piala|пиала','fuse|фьюс|фьюз','lipton|липтон','maxi|макси','da ?-?da|да ?-?да','juicy|джуси','coca|кока','fanta|фанта','bona ?qua|бон ?аква','piko|пико','rich|рич','gracio|грацио','manana|манана','(лит|lit) ?(energy|энерджи)','буратино|buratino','jumbo|джамбо|жамбо','(салам|salam) ?(cola|кола)'].map(x=>new RegExp('(^|[^a-zа-я])('+x+')(?![a-zа-я])'));
+const rank=g=>{if(g.c!==5)return 0;const i=TOP.findIndex(r=>r.test(g.s));return i<0?TOP.length:i};
 function catalog(more){
  const box=$('#chips');
  if(!box.querySelector('button')){
@@ -430,6 +433,8 @@ function catalog(more){
   const all=goods.filter(g=>(g.c!=ALC||adult)&&(cat<0||g.c==cat)&&(sub<0||secOf(g)===sub)&&words.every(w=>g.id===w||find(g.s,w)>=0));
   const f=$('#flt').value,o=$('#srt').value,[lo,hi]=f.split('-').map(Number);
   let list=!f?all:f==='fav'?all.filter(g=>favs.has(g.id)):all.filter(g=>g.p&&g.p>=lo&&g.p<=hi);
+  // бренды из списка идут вперемешку по одному: 1-й товар каждого бренда, потом 2-й и т.д.
+  if(!o){const n=[],key=new Map(list.map(g=>{if(g.c!==5)return[g,0];const i=rank(g);if(i===TOP.length)return[g,1e9];n[i]=(n[i]||0)+1;return[g,n[i]*100+i]}));list=[...list].sort((x,y)=>x.c-y.c||key.get(x)-key.get(y))}
   if(o)list=[...list].sort((x,y)=>o==='az'?x.t.localeCompare(y.t,'ru'):!x.p-!y.p||(o==='up'?x.p-y.p:y.p-x.p));
   const a=list.slice(0,limit);
   requestAnimationFrame(reveal);
