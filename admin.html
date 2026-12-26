@@ -15,6 +15,9 @@ dialog{border:0;border-radius:14px;width:94%;max-width:520px;padding:16px}
 label{display:block;font-size:14px;margin-top:8px}label input[type=checkbox]{width:auto;margin-right:8px}
 #msg{position:fixed;bottom:12px;left:12px;right:12px;background:#222;color:#fff;padding:12px;border-radius:10px;display:none;z-index:9}
 dialog #err{color:#d71920;margin:6px 0}
+.bar{display:flex;gap:6px;overflow-x:auto;padding:4px 0}.bar button{width:auto;flex:none;margin:0;padding:8px 12px;background:#e8e8e8;color:#222;font-size:14px}.bar button.on{background:#d71920;color:#fff}
+.it button.copy{display:block;width:auto;margin:8px 0 0;padding:6px 10px;font-size:13px;background:#e8e8e8;color:#222}
+.it{overflow:hidden}.it img.ph{float:left;width:64px;height:64px;object-fit:contain;margin-right:10px;border-radius:8px;background:#fff}#prev{display:block;max-width:100%;max-height:180px;margin:8px auto 0}#prev[hidden]{display:none}
 </style></head><body>
 <header><strong>Сәлем · Админ</strong><button id="out" hidden>Выйти</button></header>
 <main>
@@ -25,7 +28,9 @@ dialog #err{color:#d71920;margin:6px 0}
 </form>
 <section id="panel" hidden>
  <button id="new">+ Добавить товар</button>
- <input id="q" type="search" placeholder="Поиск: название или штрихкод">
+ <input id="q" type="search" placeholder="Поиск по названию">
+ <div id="cats" class="bar"></div>
+ <div id="subs" class="bar"></div>
  <div id="list"></div>
  <button type="button" class="alt" id="more" hidden>Показать ещё</button>
 </section>
@@ -35,6 +40,7 @@ dialog #err{color:#d71920;margin:6px 0}
  <label>Цена, ₸ (0 = уточняется)<input name="price" type="number" min="0" step="1" required></label>
  <label>Категория<select name="cat"></select></label>
  <label>Продаётся<select name="unit"><option value="">поштучно</option><option value="кг">на вес (кг)</option><option value="л">на розлив (л)</option></select></label>
+ <img id="prev" alt="Текущее фото" hidden>
  <label>Фото<input name="photo" type="file" accept="image/*"></label>
  <label><input name="hidden" type="checkbox">Скрыть с сайта (нет в наличии)</label>
  <p id="err"></p>
@@ -51,6 +57,104 @@ const db=supabase.createClient('https://lgowqltbpqbvugixxjbh.supabase.co','sb_pu
 const cats=["Овощи и фрукты","Молочные продукты","Мясо и птица","Хлеб и выпечка","Бакалея","Напитки","Сладости","Замороженные продукты","Хозтовары и бытовая химия","Яйца, соусы и консервы","Красота и гигиена","Для детей и животных","Другое","Алкоголь 21+"];
 f.elements.cat.innerHTML=cats.map((c,i)=>`<option value="${i}">${c}</option>`).join('');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+// Разделы и правила те же, что на сайте (index.html). Меняете там — поменяйте и здесь.
+const ELITE=9000,SUBS=[['Пиво','🍺'],['Вино','🍷'],['Крепкий алкоголь','🥃'],['Элитный алкоголь','🍾']];
+const BEER=/пиво|пива|пивн|птво|beer|балтика|жигул|жугулев|гусь|gus\b|медвед|дербес|эфес|efes|heineken|хайникен|kronenbourg|holsten|холст|carlsberg|карлсберг|карлзберг|tuborg|krusovice|tsingtao|козел|большой кит|^кит |кружка|гараж|garage|somersby|сомерсби|max ?(&|and)? ?jac|макс джек|тоник|tonic|коктейл|туранский тигр|карагандинское|алматинское|аматинское|bud\b|бад\b|corona|прага|stella|hoegaarden|\bblanc\b|blanck|blank|bremen/;
+const STRONG=/водк|волка|vodka|коньяк|cognac|виск|whisk|бренди|brandy|ром\b|rum\b|джин|gin\b|текила|ликер|liqu|jagermeister|чача|soju|хортиц|арарат|ararat|chivas|beefeater|самогон/;
+const WINE=/вин[оа]|вине\b|винный|wine|vino|шампан|игрист|brut|брют|prosecco|просекко|martini|мартини|вермут|lambrusco|ламбруско|мерло|шамп|полуслад|полусух|buladze|кагор|саперави|ркацители|ркатсители|fragolino|frogolino|frfgolino|madame garcia|алазанск|rumbon|кахети|маresco|maresco|семиз|чилика|кардинал/;
+function subOf(g){const n=g.s;let k;
+ if(/пиво|пива|beer|(^|[ -])тоник|gin tonic|коктейл/.test(n))k=0;
+ else if(/морошка|водк/.test(n))k=2;
+ else if(WINE.test(n)&&!/коньяк|виск|бренди|brandy/.test(n))k=1;
+ else if(STRONG.test(n))k=2;
+ else if(BEER.test(n))k=0;
+ else k=g.p>=2000?2:0;
+ return k&&g.p>=ELITE?3:k}
+const RULES=[
+[11,'Для животных','🐶',/корм |корм$|д\/собак|для собак|д\/кош|для кош|кошек|(^| )щенк|котят|whiskas|вискас|pedigree|педигри|felix|феликс|kitekat|китекет|purina|пурина|дарлинг|(^| )one /],
+[11,'Подгузники и уход','🍼',/подгузн|памперс|pampers|huggies|хаггис|трусики|детск\S* (крем|шампун|мыло|салфет|присып)|соска|бутылочк/],
+[11,'Детское питание','🧸',/фруто ?няня|фрутоняня|агуша|тема |детск\S* (пюре|питани|каша|смесь)|nutrilon|нутрилон|nan |малютка смесь|гербер|gerber/],
+[10,'Зубы','🪥',/зуб\S* ?(паст|щетк|щётк)|^зуб|colgate|колгейт|blend.?a.?med|splat|сплат/],
+[10,'Волосы','🧴',/шампун|бальзам.{0,6}волос|кондиционер д.{0,6}волос|краска д.{0,8}волос|для волос|head ?& ?shoulders|pantene|пантин|syoss|palette|палетт/],
+[10,'Мыло и гели для душа','🧼',/гель д.{0,3}душ|мыло|гель д.{0,6}душа|пена для ванн|соль для ванн|safeguard|palmolive|палмолив/],
+[10,'Гигиена','🧻',/naturella (camomile|ultra|classic|нежная|нормал)|nivea|прокладк|тампон|kotex|котекс|always|discreet|туалетн\S* бумаг|платочк|салфет|ватн|бритв|станок|gillette|дезодор|антиперспир|rexona|презерв|durex|contex/],
+[10,'Крем и косметика','💄',/бальзам д\S* губ|патчи|крем (д|для)|крем.{0,10}(рук|лица|тела|ног)|мицелляр|маска д|помада|eveline|лосьон/],
+[8,'Стирка','🧺',/жидк\S* порошок|порош\S* (авт|abc|доффи|doffi)|abc.{0,8}порош|кондиционер д\S* белья|стирал|порошок стир|д.?стирки|для стирки|капсулы д|ariel|ариэл|tide |тайд|persil|персил|ополаскиват|белизна|отбеливат|lenor|ленор|vanish|ваниш/],
+[8,'Мытьё посуды и уборка','🧽',/посуд|fairy|фейри|чист|domestos|доместос|comet|комет|пемолюкс|губк|тряпк|перчатк|освежит|air ?wick|glade|средство д/],
+[8,'Хозтовары','🧹',/пакет д|мешк\S* (д|для) мусор|мусорн|фольга|пергамент|пленка пищ|батарейк|лампочк|спичк|зажигалк|свеч|стакан|тарелк\S* однораз|вилк|зубочист|скотч|клей /],
+[7,'Мороженое','🍦',/морож|морожн|эскимо|пломбир|фруктовый лед|фруктовый лёд|фриго|magnum|магнат|рожок мор|щербет морож|бахрома|bahroma/],
+[7,'Пельмени и полуфабрикаты','🥟',/пельмен|вареник|манты |котлет|наггет|нагет|блины|блинчик|чебурек|пицца|фарш|стрипс|замор/],
+[9,'Рыба и икра','🐟',/икра|сельдь|скумбри|форель|лосос|семга|кальмар|креветк|крабов|минтай/],
+[12,'Игрушки и канцелярия','✏️',/игрушк|тетрад|ручка |карандаш|фломастер|альбом|пенал|пластилин|слайм|пузыр/],
+[12,'Одежда и для дома','🧦',/носки|колготк|тапочк|полотенц|шлепан/],
+[9,'Яйца','🥚',/^яйц|яйцо курин|яйца курин/],
+[9,'Соусы и приправы к столу','🍅',/кетчуп|майонез|соус|горчиц|аджик|томатн\S* паст|заправка|уксус|хрен стол/],
+[9,'Консервы и соленья','🥫',/консерв|тушен|тушён|сайра|сардин|шпрот|тунец|горбуша|килька|горошек|кукуруза (конс|слад)|оливк|маслин|марин|солен\S* (огур|помид|капуст)|квашен|паштет|ж\/б.{0,6}фасол|икра кабач/],
+[4,'Лапша и пюре быстрого приготовления','🍜',/доширак|роллтон|рамен|ramyun|ramen|биг ?ланч|big ?bon|биг ?бон|лапша (б\/п|быстр)|ласточка|пюре.{0,20}(доширак|роллтон|картоф)|картоф\S* пюре|суп омега/],
+[4,'Чипсы, сухарики и семечки','🥔',/чипс|chips|lays|лейс|сухарик|кириешк|гренк|семеч|семк|попкорн|popcorn|арахис|фисташ|кешью|снек|хрустим|flint|флинт/],
+[5,'Энергетики','⚡',/флеш|энергет|energy|gorilla|горилла|red ?bull|ред ?бул|флеш|flash|ред ?бул|burn |flash up|adrenaline/],
+[5,'Вода','💧',/^вода|вода (пить|минер|негаз|газ)|минерал|tassay|тассай|боржоми|сарыагаш|bonaqua|асем.?ай|(^| )asu /],
+[5,'Чай, кофе, какао','☕',/чай(?!ный гриб)|кофе|какао|nescafe|нескафе|jacobs|maccoffee|капучино|greenfield|ahmad|ахмад|пиала голд/],
+[5,'Соки и нектары','🧃',/^сок| сок |сок$|нектар|морс|компот|juicy|rich |да.?да|добрый|piko|j-?7/],
+[5,'Газировка и напитки','🥤',/напиток|лимонад|кола|cola|pepsi|пепси|фанта|fanta|спрайт|sprite|тархун|квас|кымыз|шубат|мохито|fuse|фьюс|lipton|ice tea|ai tea|сироп/],
+[3,'Самса и выпечка','🥐',/самса|пирог|пирож|булоч|булк|круассан|круасан|токаш|баурсак/],
+[3,'Хлеб, батон, лаваш','🍞',/хлеб(?!цы)|батон|багет|лаваш|лепешк|нан$/],
+[3,'Сушки, баранки, сухари','🥨',/сушк|баранк|сухар/],
+[3,'Тесто','🫓',/тесто/],
+[6,'Жвачка и леденцы','🍬',/жеват|жвачк|жевач|жев\.|жев |карамел(ь|и)(?!.*(торт|вафл))|orbit|орбит|dirol|дирол|ментос|mentos|леден|чупа|холлс|halls/],
+[6,'Шоколад и батончики','🍫',/шоколад|шокалад|snickers|сникерс|mars |марс |twix|твикс|bounty|баунти|kit ?kat|милка|milka|kinder|киндер|батончик|alpen gold|альпен гол|nutella/],
+[6,'Конфеты и мармелад','🍭',/конфет|мармелад|зефир|пастил|драже|ирис |козинак|халва|рахат.?лукум|щербет|сах\S* вата/],
+[6,'Печенье, вафли, торты','🍪',/печенье|печеньк|вафл|пряник|крекер|торт|пирожн|кекс|рулет|бисквит|чоко ?пай|маффин/],
+[6,'Варенье, мёд, сгущёнка','🍯',/варенье|джем|повидло|(^| )м[её]д( |$)|сгущ/],
+[1,'Сыр и курт','🧀',/(^| )сыр(?!ок)(?!ой)|чечил|брынза|курт|құрт|фета|моцарел|hochland|хохланд|пармезан/],
+[1,'Йогурты, творог и сырки','🍓',/йогурт|творог|творожн|сырок|активиа|actimel|актимель|растишка|даниссимо|чудо /],
+[1,'Молоко, кефир, сметана','🥛',/молоко|кефир|сметан|сливки|айран|ряженк|катык|тан |снежок|milk/],
+[1,'Масло сливочное и маргарин','🧈',/масло (слив|крест|дерев|шокол)|маргарин|спред|(72|82)[.,]5/],
+[2,'Колбасы и деликатесы','🌭',/колбас|сервелат|сосиск|сардельк|ветчин|казы|шужук|салями|бекон|грудинк/],
+[2,'Мясо и птица','🥩',/говядин|говяж|баранин|конин|курин|куриц|окороч|крылыш|филе|(^| )мясо/],
+[4,'Макароны','🍝',/макарон|спагетти|лапша|паста |рожки|вермишел/],
+[4,'Крупы и хлопья','🌾',/(^| )рис |(^| )рис$|греч|крупа|хлопь|овсян|каша|перлов|пшен|манка|горох|фасол|чечевиц|нут |мюсли|хлебц/],
+[4,'Мука, соль, сахар','🧂',/мука|(^| )соль|сахар|дрожж|крахмал|сода пищ|разрыхл/],
+[4,'Растительное масло','🌻',/масло (подс|растит|олив|кукуруз|рафин)|подсолнечн/],
+[4,'Специи','🌶️',/приправ|перец|паприк|лавровый|специи|maggi|магги|укроп сух/],
+[0,'Фрукты','🍎',/^(яблок|банан|апельсин|мандарин|лимон(ы)?( |$)|груш|виноград|персик|абрикос|арбуз|дын|киви|гранат|хурма|слив[аы] |ананас|манго|клубник|черешн|вишня( |$))(?!.*(\d ?(л|мл|гр|г|%)( |$|\.)))/],
+[0,'Овощи и зелень','🥕',/^(картоф|картошк|морков|лук |помидор|томат|огур|капуст|свекл|чеснок|перец болг|баклажан|кабач|тыкв|редис|зелень|укроп|петрушк|гриб|шампиньон)/],
+];
+const ALC=13;
+const low=g=>g.title.toLowerCase().replace(/ё/g,'е');
+// категория, в которой товар виден на сайте
+function catOf(id){
+ const g=get(id),o=base.get(id);
+ if(g.cat===ALC||(o&&o.cat!==g.cat))return g.cat;
+ const r=RULES.find(r=>r[3].test(low(g)));
+ return r?r[0]:g.cat===0?12:g.cat;
+}
+function secOf(id,c){
+ const g=get(id);
+ if(c===ALC)return subOf({s:low(g),p:g.price});
+ const list=RULES.filter(r=>r[0]===c),i=list.findIndex(r=>r[3].test(low(g)));
+ return i<0?list.length:i;
+}
+const secNames=c=>{if(c===ALC)return SUBS.map(x=>x[0]);const l=RULES.filter(r=>r[0]===c).map(r=>r[1]);return l.length?[...l,'Другое']:[]};
+let cat=-1,sub=-1;
+// фото как на сайте: из админки, иначе из папки img
+const photo=id=>get(id).image||`img/${encodeURIComponent(id)}.jpg`;
+function chips(){
+ const b=(a,v,n,on)=>`<button type="button" data-${a}="${v}" class="${on?'on':''}">${n}</button>`;
+ $('#cats').innerHTML=b('cat',-1,'Все',cat<0)+cats.map((c,i)=>b('cat',i,c,i===cat)).join('');
+ const n=secNames(cat);
+ $('#subs').innerHTML=n.length?b('sub',-1,'Все',sub<0)+n.map((x,i)=>b('sub',i,x,i===sub)).join(''):'';
+}
+function pick(e){
+ const d=e.target.closest('button')?.dataset;if(!d)return;
+ if(d.cat!==undefined){cat=+d.cat;sub=-1}else sub=+d.sub;
+ limit=100;chips();render();
+}
+async function copy(text){
+ try{await navigator.clipboard.writeText(text)}
+ catch{const a=document.createElement('textarea');a.value=text;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();if(!ok){toast('Не удалось скопировать');return}}
+ toast('Скопировано: '+text);
+}
 let base=new Map(),changed=new Map(),cur=null,t;
 function toast(m){$('#msg').textContent=m;$('#msg').style.display='block';clearTimeout(t);t=setTimeout(()=>$('#msg').style.display='none',4000)}
 async function load(){
@@ -69,8 +173,8 @@ const get=id=>changed.get(id)||base.get(id);
 let limit=100;
 function render(){
  const w=$('#q').value.trim().toLowerCase().replace(/ё/g,'е').split(/\s+/).filter(Boolean);
- const ids=[...new Set([...changed.keys(),...base.keys()])].filter(id=>{const g=get(id),s=g.title.toLowerCase().replace(/ё/g,'е');return w.every(x=>s.includes(x)||id===x)});
- $('#list').innerHTML=`<p>Найдено: ${ids.length}</p>`+ids.slice(0,limit).map(id=>{const g=get(id);return `<div class="it${g.hidden?' off':''}" data-id="${esc(id)}"><b>${g.price} ₸</b>${esc(g.title)}${g.hidden?' · скрыт':''}</div>`}).join('');
+ const ids=[...new Set([...changed.keys(),...base.keys()])].filter(id=>{const g=get(id),s=g.title.toLowerCase().replace(/ё/g,'е');if(cat>=0){const c=catOf(id);if(c!==cat||(sub>=0&&secOf(id,c)!==sub))return false}return w.every(x=>s.includes(x))});
+ $('#list').innerHTML=`<p>Найдено: ${ids.length}</p>`+ids.slice(0,limit).map(id=>{const g=get(id);return `<div class="it${g.hidden?' off':''}" data-id="${esc(id)}"><img class="ph" src="${esc(photo(id))}" alt="" loading="lazy" onerror="this.remove()"><b>${g.price} ₸</b>${esc(g.title)}${g.hidden?' · скрыт':''}<button type="button" class="copy" data-copy="${esc(id)}">📋 Копировать</button></div>`}).join('');
  $('#more').hidden=ids.length<=limit;
 }
 $('#more').onclick=()=>{limit+=100;render()};
@@ -78,7 +182,8 @@ if(window.IntersectionObserver)new IntersectionObserver(es=>{if(es[0].isIntersec
 function open(id){
  cur=id;const g=id?get(id):{title:'',price:0,cat:0,unit:'',hidden:false},e=f.elements;
  f.reset();$('#err').textContent='';
- e.title.value=g.title;e.price.value=g.price;e.cat.value=g.cat;e.unit.value=g.unit;e.hidden.checked=g.hidden;
+ e.title.value=g.title;e.price.value=g.price;e.cat.value=id?catOf(id):g.cat;e.unit.value=g.unit;e.hidden.checked=g.hidden;
+ const v=$('#prev');v.hidden=true;v.onload=()=>v.hidden=false;v.removeAttribute('src');if(id)v.src=photo(id);
  $('#del').hidden=!id||!changed.has(id);
  $('#del').textContent=base.has(id)?'Вернуть как было':'Удалить товар';
  $('#remove').hidden=!id||g.hidden;
@@ -114,7 +219,8 @@ $('#remove').onclick=()=>{if(confirm('Удалить товар с сайта?')
 $('#cancel').onclick=()=>$('#dlg').close();
 $('#new').onclick=()=>open(null);
 $('#q').oninput=()=>{limit=100;render()};
-$('#list').onclick=e=>{const d=e.target.closest('[data-id]');if(d)open(d.dataset.id)};
+$('#cats').onclick=$('#subs').onclick=pick;chips();
+$('#list').onclick=e=>{const c=e.target.closest('[data-copy]');if(c){copy(get(c.dataset.copy).title);return}const d=e.target.closest('[data-id]');if(d)open(d.dataset.id)};
 async function show(session){
  $('#login').hidden=!!session;$('#panel').hidden=$('#out').hidden=!session;
  if(session)try{await load()}catch(x){$('#list').textContent='Ошибка загрузки: '+x.message}
