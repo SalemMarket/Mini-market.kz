@@ -220,7 +220,7 @@ body:not(.open) #shade{transition:opacity .55s ease,visibility .55s}}
 <section class="hero" id="home"><div><div class="open24">Открыто круглосуточно</div><h1>Мини-маркет Сәлем</h1><p>Свежие продукты для дома в Астане.</p><div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn" style="background:#ffffff26;color:#fff;border:1px solid #fff8" href="https://2gis.kz/astana/geo/70000001075948594" target="_blank" rel="noopener">📍 Маршрут в 2ГИС</a></div></div><div class="food" aria-hidden="true">🥬🍅🥖<br>🧀🍎🥛</div></section>
 <section id="catalog" class="closed"><input id="q" type="search" placeholder="Найти продукт" aria-label="Поиск"><button type="button" class="vbtn" id="vopen" aria-haspopup="dialog">🎤 Заказать голосом</button><button type="button" class="btn" id="back" hidden>← Все категории</button><div class="chips" id="chips"></div><div class="grid" id="grid"></div><button type="button" class="btn" id="more" hidden style="margin:16px auto;display:block">Показать ещё</button></section>
 <section id="contacts"><h2>Контакты</h2><div class="info"><div class="panel"><p><b>Адрес</b><br>г. Астана, ЖК Sat City, блок L</p><p><b>Телефон</b><br><a href="tel:+77472894884">+7 747 289 4884</a></p><p><b>График работы</b><br>Круглосуточно</p></div><div class="map"><b>📍 Астана</b><span>ЖК Sat City, блок L</span><a class="btn" href="https://2gis.kz/astana/geo/70000001075948594" target="_blank" rel="noopener">Открыть 2ГИС</a></div></div></section>
-</main><footer>Мини-маркет «Сәлем». Наличие и цены уточняются при подтверждении заказа. <small style="opacity:.5">Фото: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, CC BY-SA</small></footer>
+</main><footer>Мини-маркет «Сәлем». Наличие и цены уточняются при подтверждении заказа.</footer>
 <div id="bar"><a href="#home"><i>🏠</i>Главная</a><a href="#catalog"><i>🛍️</i>Каталог</a><button type="button" id="cartbar" aria-haspopup="dialog"><i>🛒</i>Корзина <span class="n" id="count2">0</span></button><button type="button" id="backbar"><i>⬅️</i>Назад</button></div>
 <div id="shade"></div>
 <aside id="cart" role="dialog" aria-modal="true" aria-labelledby="ct">
@@ -293,22 +293,10 @@ function lens(move){
  };
  pill.raf=requestAnimationFrame(step);
 }
-// ФОТО: сначала своё (папка img, имя файла = штрихкод), затем Open Food Facts
-const PKEY='salem-photos',photos=load(PKEY,{}),queue=[];let busy=false;
+// ФОТО: только свои (из админ-панели или папка img, имя файла = штрихкод)
 function setImg(el,src,fail){const m=new Image();m.alt=byId[el.dataset.ph]?.t||'';m.style.cssText='width:100%;height:100%;object-fit:contain;border-radius:inherit;background:#fff';m.onload=()=>el.replaceChildren(m);m.onerror=fail||null;m.src=src}
-async function next(){
-  if(busy)return;const el=queue.shift();if(!el)return;
-  if(!el.isConnected){next();return}
-  const id=el.dataset.ph;if(id in photos){if(photos[id])setImg(el,photos[id]);next();return}
-  busy=true;
-  try{
-    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${id}.json?fields=image_front_small_url`);
-    if(r.ok||r.status===404){const url=(await r.json()).product?.image_front_small_url||'';photos[id]=url;try{localStorage.setItem(PKEY,JSON.stringify(photos))}catch{}if(url)setImg(el,url)}
-  }catch{}
-  setTimeout(()=>{busy=false;next()},700);
-}
-const see=window.IntersectionObserver&&new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;see.unobserve(x.target);const el=x.target,id=el.dataset.ph;if(byId[id]?.img){setImg(el,byId[id].img);return}setImg(el,`img/${encodeURIComponent(id)}.jpg`,()=>{if(/^\d{8,14}$/.test(id)){queue.push(el);next()}})}),{rootMargin:'100px'});
-function loadPhotos(){if(see){see.disconnect();queue.length=0;document.querySelectorAll('[data-ph]').forEach(el=>see.observe(el))}}
+const see=window.IntersectionObserver&&new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;see.unobserve(x.target);const el=x.target,id=el.dataset.ph;if(byId[id]?.img){setImg(el,byId[id].img);return}setImg(el,`img/${encodeURIComponent(id)}.jpg`)}),{rootMargin:'100px'});
+function loadPhotos(){if(see){see.disconnect();document.querySelectorAll('[data-ph]').forEach(el=>see.observe(el))}}
 const ALC=13;let adult=false;try{adult=sessionStorage.getItem('salem-21')==='1'}catch{}
 
 function askAge(){
