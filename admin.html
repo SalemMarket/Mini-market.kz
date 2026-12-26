@@ -27,6 +27,7 @@ dialog #err{color:#d71920;margin:6px 0}
  <button>Войти</button>
 </form>
 <section id="panel" hidden>
+ <details id="rbox"><summary id="rsum" style="padding:12px 0;font-weight:700;cursor:pointer">Отзывы</summary><div id="rlist"></div></details>
  <button id="new">+ Добавить товар</button>
  <input id="q" type="search" placeholder="Поиск по названию">
  <div id="cats" class="bar"></div>
@@ -236,6 +237,7 @@ $('#quick').onchange=async()=>{
 $('#list').onclick=e=>{const p=e.target.closest('[data-photo]');if(p){photoId=p.dataset.photo;$('#quick').value='';$('#quick').click();return}const c=e.target.closest('[data-copy]');if(c){copy(get(c.dataset.copy).title);return}const d=e.target.closest('[data-id]');if(d)open(d.dataset.id)};
 async function show(session){
  $('#login').hidden=!!session;$('#panel').hidden=$('#out').hidden=!session;
+ if(session)loadReviews();
  if(session)try{await load()}catch(x){$('#list').textContent='Ошибка загрузки: '+x.message}
 }
 $('#login').onsubmit=async e=>{
@@ -246,4 +248,22 @@ $('#login').onsubmit=async e=>{
 };
 $('#out').onclick=async()=>{await db.auth.signOut();show(null)};
 db.auth.getSession().then(({data})=>show(data.session));
+async function loadReviews(){
+ const box=$('#rlist');
+ const{data,error}=await db.from('reviews').select('*').order('approved').order('created_at',{ascending:false}).limit(100);
+ if(error){box.textContent='Ошибка отзывов: '+error.message;return}
+ const n=data.filter(x=>!x.approved).length;
+ $('#rsum').textContent=n?`Отзывы (новых: ${n})`:'Отзывы';
+ box.textContent=data.length?'':'Отзывов пока нет';
+ for(const x of data){
+  const d=document.createElement('div'),b=document.createElement('b'),p=document.createElement('p');
+  d.style.cssText='border:1px solid #8886;border-radius:12px;padding:12px;margin-bottom:8px;overflow-wrap:anywhere';
+  b.textContent=`${x.name} · ${x.approved?'на сайте':'новый'}`;p.textContent=x.text;d.append(b,p);
+  const add=(label,run)=>{const q=document.createElement('button');q.type='button';q.textContent=label;q.style.marginRight='8px';
+   q.onclick=async()=>{q.disabled=true;const r=await run();if(!r)q.disabled=false;else if(r.error||!r.data.length)toast('Ошибка: '+(r.error?r.error.message:'нет прав'));if(r)loadReviews()};d.append(q)};
+  if(!x.approved)add('Одобрить',()=>db.from('reviews').update({approved:true}).eq('id',x.id).select());
+  add('Удалить',()=>confirm('Удалить отзыв?')?db.from('reviews').delete().eq('id',x.id).select():null);
+  box.append(d);
+ }
+}
 </script></body></html>

@@ -227,11 +227,19 @@ body:not(.open) #shade{transition:opacity .55s ease,visibility .55s}}
 /* три разных вида: капли, пушистые сугробы, сосульки */
 #contacts .panel::before{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20360%2030%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M0%200H360V14Q345%2028%20318%2019Q300%2012%20282%2018Q255%2030%20224%2017Q208%2011%20192%2015Q175%2020%20160%2014Q132%204%20104%2017Q86%2024%2068%2017Q52%2011%2040%2018Q18%2029%200%2020Z%27%20fill%3D%27%23fff%27%20stroke%3D%27%23b4d4f0%27/%3E%3Cpath%20d%3D%27M14%2014q22%208%2044-2M118%209q22%205%2042%201M230%2011q24%209%2046-1%27%20fill%3D%27none%27%20stroke%3D%27%23cfe3f7%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
 #contacts .map::before{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20360%2030%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M0%200H360V8L353%2022L346%208L341%2014L336%208L332%2018L328%208L320%2030L312%208L307.5%2012L303%208L297%2020L291%208L284%2026L277%208L273%2011L269%208L263.5%2017L258%208L250.5%2029L243%208L238.5%2015L234%208L228%2023L222%208L215%2022L208%208L203%2014L198%208L194%2018L190%208L182%2030L174%208L169.5%2012L165%208L159%2020L153%208L146%2026L139%208L135%2011L131%208L125.5%2017L120%208L112.5%2029L105%208L100.5%2015L96%208L90%2023L84%208L77%2022L70%208L65%2014L60%208L56%2018L52%208L44%2030L36%208L31.5%2012L27%208L21%2020L15%208L8%2026L1%208L0%208Z%27%20fill%3D%27%23d9efff%27%20stroke%3D%27%238fc3ee%27%20stroke-width%3D%27.8%27/%3E%3Cpath%20d%3D%27M0%200H360V7Q300%2011%20240%207T120%208T0%207Z%27%20fill%3D%27%23fff%27/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+</style><style>
+#reviews{margin:28px 0}#reviews h2{margin-bottom:12px}
+#rform,.rv{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px;overflow-wrap:anywhere}
+#rform{display:grid;gap:10px}
+#rform input,#rform select,#rform textarea{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;font-size:16px}
+#rform[hidden],#reviews[hidden],#rnav[hidden]{display:none}
 </style></head><body><div id="load" aria-hidden="true">Сәлем</div>
-<header><div class="w"><a class="logo" href="#home">Сәлем</a><nav><a href="#catalog">Каталог</a><a href="#contacts">Контакты</a></nav><a class="cartbtn hc" href="#contacts">📍 Контакты</a><button type="button" class="cartbtn" id="cartbtn" aria-haspopup="dialog">🛒 Корзина <span class="n" id="count">0</span></button></div></header>
+<header><div class="w"><a class="logo" href="#home">Сәлем</a><nav><a href="#catalog">Каталог</a><a href="#reviews" id="rnav" hidden>Отзывы</a><a href="#contacts">Контакты</a></nav><a class="cartbtn hc" href="#contacts">📍 Контакты</a><button type="button" class="cartbtn" id="cartbtn" aria-haspopup="dialog">🛒 Корзина <span class="n" id="count">0</span></button></div></header>
 <main class="w">
 <section class="hero" id="home"><div><div class="open24">Открыто круглосуточно</div><h1>Мини-маркет Сәлем</h1><p>Свежие продукты для дома в Астане.</p><div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn" style="background:#ffffff26;color:#fff;border:1px solid #fff8" href="https://2gis.kz/astana/geo/70000001075948594" target="_blank" rel="noopener">📍 Маршрут в 2ГИС</a></div></div><div class="food" aria-hidden="true">🥬🍅🥖<br>🧀🍎🥛</div></section>
 <section id="catalog" class="closed"><input id="q" type="search" placeholder="Найти продукт" aria-label="Поиск"><button type="button" class="vbtn" id="vopen" aria-haspopup="dialog">🎤 Заказать голосом</button><button type="button" class="btn" id="back" hidden>← Все категории</button><div class="chips" id="chips"></div><div class="grid" id="grid"></div><button type="button" class="btn" id="more" hidden style="margin:16px auto;display:block">Показать ещё</button></section>
+<section id="reviews" hidden><h2>Отзывы</h2><div id="rlist"></div>
+</section>
 <section id="contacts"><h2>Контакты</h2><div class="info"><div class="panel"><p><b>Адрес</b><br>г. Астана, ЖК Sat City, блок L</p><p><b>Телефон</b><br><a href="tel:+77472894884">+7 747 289 4884</a></p><p><b>График работы</b><br>Круглосуточно</p></div><div class="map"><b>📍 Астана</b><span>ЖК Sat City, блок L</span><a class="btn" href="https://2gis.kz/astana/geo/70000001075948594" target="_blank" rel="noopener">Открыть 2ГИС</a></div></div></section>
 </main><footer>Мини-маркет «Сәлем». Наличие и цены уточняются при подтверждении заказа.</footer>
 <div id="bar"><a href="#home"><i>🏠</i>Главная</a><a href="#catalog"><i>🛍️</i>Каталог</a><button type="button" id="cartbar" aria-haspopup="dialog"><i>🛒</i>Корзина <span class="n" id="count2">0</span></button><button type="button" id="backbar"><i>⬅️</i>Назад</button></div>
@@ -256,7 +264,9 @@ body:not(.open) #shade{transition:opacity .55s ease,visibility .55s}}
 <small id="payinfo" role="status"></small>
 <button class="btn" type="button" id="send">Оформить заказ</button>
 <small>Откроется WhatsApp с готовым текстом. Заказ уйдёт, только когда вы нажмёте «Отправить».</small>
-</form><div id="done" role="status"></div></div></aside>
+</form><div id="done" role="status"></div><form id="rform" hidden><b>Оцените наш магазин</b><input name="name" placeholder="Ваше имя" aria-label="Ваше имя" required maxlength="40">
+<textarea name="text" rows="3" placeholder="Ваш отзыв" aria-label="Ваш отзыв" required maxlength="500"></textarea>
+<button class="btn" type="submit">Отправить отзыв</button><p id="rmsg" role="status"></p></form></div></aside>
 <dialog id="voice" aria-labelledby="vt">
 <div class="head"><h2 id="vt">Заказ голосом</h2><button type="button" class="step" id="vclose" aria-label="Закрыть">✕</button></div>
 <div class="lang"><button type="button" data-lang="ru-RU" aria-pressed="true">Русский</button><button type="button" data-lang="kk-KZ" aria-pressed="false">Қазақша</button></div>
@@ -560,6 +570,7 @@ function sendOrder(){
  const w=window.open(url,'_blank');if(w)w.opener=null;
  $('#done').innerHTML=(w?'✅ WhatsApp открыт в новой вкладке. Нажмите там «Отправить». Корзина сохранена.':'Браузер не открыл новое окно.')+` <a href="${esc(url)}" target="_blank" rel="noopener">Открыть WhatsApp ещё раз</a>`;
  $('#done').scrollIntoView({block:'nearest'});
+ $('#rform').hidden=false;try{localStorage.setItem('salem-ordered','1')}catch{}
  // после возврата из WhatsApp один раз открываем оплату Kaspi
  payNext=!!(w&&CONFIG.kaspi&&Object.keys(cart).every(id=>byId[id].p));
  if(payNext){$('#payinfo').textContent='Сумма к оплате: '+money(total())+'. Отправьте заказ в WhatsApp и вернитесь на сайт: Kaspi откроется сам.';$('#payinfo').scrollIntoView({block:'nearest'});copied.then(ok=>{if(ok)$('#payinfo').textContent+=' Сумма уже скопирована: вставьте её в Kaspi.'})}
@@ -733,6 +744,35 @@ paint();
    x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill();x.stroke()}
   requestAnimationFrame(step);
  })(last);
+})();
+</script>
+<script>
+(()=>{
+ const url='https://lgowqltbpqbvugixxjbh.supabase.co/rest/v1/reviews',key='sb_publishable_vZx-Gl7YhWZFtmoCA9uMqw_jsuyrR7G';
+ const $=id=>document.getElementById(id),form=$('rform');
+ try{if(localStorage.getItem('salem-ordered'))form.hidden=false}catch{}
+ fetch(url+'?select=name,stars,text&approved=eq.true&order=created_at.desc&limit=30',{headers:{apikey:key}})
+ .then(r=>r.ok?r.json():Promise.reject()).then(rows=>{
+  if(!rows.length)return;
+  $('reviews').hidden=$('rnav').hidden=false;
+  for(const x of rows){
+   const d=document.createElement('div'),b=document.createElement('b'),p=document.createElement('p');
+   d.className='rv';b.textContent=x.name;p.textContent=x.text;d.append(b,p);$('rlist').append(d);
+  }
+ }).catch(()=>{});
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const f=new FormData(form),btn=form.querySelector('button'),msg=$('rmsg');
+  const body={name:f.get('name').trim(),stars:5,text:f.get('text').trim()};
+  if(!body.name||!body.text){msg.textContent='Заполните имя и отзыв.';return}
+  btn.disabled=true;msg.textContent='Отправляем…';
+  try{
+   const r=await fetch(url,{method:'POST',headers:{apikey:key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)});
+   if(!r.ok)throw 0;
+   form.reset();msg.textContent='Спасибо! Отзыв появится после проверки.';
+  }catch{msg.textContent='Не удалось отправить. Попробуйте позже.'}
+  btn.disabled=false;
+ };
 })();
 </script>
 </body></html>
