@@ -44,6 +44,23 @@ details[open]::details-content{height:auto}
 @keyframes out{to{opacity:0}}
 @keyframes in{from{opacity:0;translate:0 16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::details-content,::backdrop{transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+/* Жидкое стекло */
+:root{--glass:linear-gradient(135deg,#ffffffb8,#ffffff66);--edge:inset 0 1px 1px #fff,inset 0 -1px 1px #ffffff80,0 8px 24px #3c50782b;--blur:blur(16px) saturate(190%)}
+html{background:#e9eef8}
+body{background:transparent;min-height:100vh}
+body::before{content:"";position:fixed;inset:-10%;z-index:-1;background:radial-gradient(circle at 15% 20%,#ff9a9e,transparent 38%),radial-gradient(circle at 85% 30%,#8ec5ff,transparent 42%),radial-gradient(circle at 30% 75%,#b9a6ff,transparent 40%),radial-gradient(circle at 80% 85%,#8fe3cf,transparent 38%),#e9eef8;animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(4%,-4%) scale(1.08)}}
+header{margin:8px;top:8px;border-radius:26px;background:linear-gradient(135deg,#d71920cc,#ff5a608c);box-shadow:var(--edge);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+input,select,button,.bar button,.it button.copy,header button{border-radius:999px;border:1px solid #ffffffa6;background:var(--glass);box-shadow:var(--edge)}
+button,.bar button.on{background:linear-gradient(135deg,#d71920d9,#ff535999)}
+button.alt,.bar button,.it button.copy,header button{background:var(--glass);color:#222}
+.bar button.on{color:#fff}
+.bar{padding:8px 4px 14px}
+.it,#rbox{background:var(--glass);border:1px solid #ffffffa6;border-radius:26px;box-shadow:var(--edge)}
+#rbox{padding:0 16px}
+dialog{background:linear-gradient(160deg,#ffffffcc,#ffffff94);border:1px solid #fff;box-shadow:var(--edge);-webkit-backdrop-filter:blur(30px) saturate(200%);backdrop-filter:blur(30px) saturate(200%)}
+#msg{background:#222a;border:1px solid #fff4;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+@media(prefers-reduced-motion:reduce){body::before{animation:none}}
 </style></head><body>
 <header><strong>Сәлем · Админ</strong><button id="out" hidden>Выйти</button></header>
 <main>
