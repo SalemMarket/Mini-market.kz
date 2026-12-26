@@ -445,6 +445,9 @@ function catalog(more){
   else grid.innerHTML=html;
   $('#more').hidden=list.length<=limit;$('#more').textContent='Показать ещё';
   if(!list.length)$('#grid').innerHTML='<p style="grid-column:1/-1">Ничего не найдено. Измените фильтр.</p>';
+  // табак не показываем: на такой запрос — только нейтральное сообщение
+  const q=words.join(' ');
+  if(/(^| )(сигар|табак|темекі|sigaret|cigar|parliament|парламент|marlboro|мальборо|winston|винстон|kent( |$)|кент( |$)|esse( |$)|эссе( |$)|sobranie|chesterfield|честерфилд|camel( |$)|rothmans|ротманс|heets|terea|iqos|айкос)/.test(q)&&(!list.length||/^(сигар|табак|темекі|sigaret|cigar)/.test(q))){$('#grid').innerHTML='<p style="grid-column:1/-1">Табачные изделия на сайте не показываются и не продаются.</p>';$('#more').hidden=true}
 paint();loadPhotos();
   if(more===true)scrollTo({top:y,behavior:'instant'});
 }
