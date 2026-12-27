@@ -252,7 +252,7 @@ body:not(.open) #shade{transition:opacity .3s ease,visibility .3s!important}
 
 }
 </style></head><body><div id="load" aria-hidden="true">Сәлем</div>
-<header><div class="w"><a class="logo" href="#home">Сәлем</a><nav><a href="#catalog">Каталог</a><a href="#reviews" id="rnav" hidden>Отзывы</a><a href="#contacts">Контакты</a></nav><a class="cartbtn hc" href="#contacts">📍 Контакты</a><button type="button" class="cartbtn" id="cartbtn" aria-haspopup="dialog">🛒 Корзина <span class="n" id="count">0</span></button></div></header>
+<header><div class="w"><a class="logo" href="#home">Сәлем</a><nav><a href="#catalog">Каталог</a><a href="#reviews" id="rnav" hidden>Отзывы</a><a href="#contacts">Контакты</a></nav><a class="cartbtn hc" href="#contacts">📍 Контакты</a><button type="button" class="cartbtn" id="cartbtn" aria-haspopup="dialog">🛒 Корзина <b id="hsum"></b> <span class="n" id="count">0</span></button></div></header>
 <main class="w">
 <section class="hero" id="home"><div><div class="open24">Открыто круглосуточно</div><h1>Мини-маркет Сәлем</h1><p>Свежие продукты для дома в Астане.</p><div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn" style="background:#ffffff26;color:#fff;border:1px solid #fff8" href="https://2gis.kz/astana/geo/70000001075948594" target="_blank" rel="noopener">📍 Маршрут в 2ГИС</a></div></div><div class="food" aria-hidden="true">🥬🍅🥖<br>🧀🍎🥛</div></section>
 <section id="catalog" class="closed"><input id="q" type="search" placeholder="Найти продукт" aria-label="Поиск"><button type="button" class="vbtn" id="vopen" aria-haspopup="dialog">🎤 Заказать голосом</button><button type="button" class="btn" id="back" hidden>← Все категории</button><div class="chips" id="chips"></div><div class="grid" id="grid"></div><button type="button" class="btn" id="more" hidden style="margin:16px auto;display:block">Показать ещё</button></section>
@@ -260,22 +260,27 @@ body:not(.open) #shade{transition:opacity .3s ease,visibility .3s!important}
 </section>
 <section id="contacts"><h2>Контакты</h2><div class="info"><div class="panel"><p><b>Адрес</b><br>г. Астана, ЖК Sat City, блок L</p><p><b>Телефон</b><br><a href="tel:+77472894884">+7 747 289 4884</a></p><p><b>График работы</b><br>Круглосуточно</p></div><div class="map"><b>📍 Астана</b><span>ЖК Sat City, блок L</span><a class="btn" href="https://2gis.kz/astana/geo/70000001075948594" target="_blank" rel="noopener">Открыть 2ГИС</a></div></div></section>
 </main><footer>Мини-маркет «Сәлем». Наличие и цены уточняются при подтверждении заказа.</footer>
-<div id="bar"><a href="#home"><i>🏠</i>Главная</a><a href="#catalog"><i>🛍️</i>Каталог</a><button type="button" id="cartbar" aria-haspopup="dialog"><i>🛒</i>Корзина <span class="n" id="count2">0</span></button><button type="button" id="backbar"><i>⬅️</i>Назад</button></div>
+<div id="bar"><a href="#home"><i>🏠</i>Главная</a><a href="#catalog"><i>🛍️</i>Каталог</a><button type="button" id="cartbar" aria-haspopup="dialog"><i>🛒</i><b id="bsum">Корзина</b> <span class="n" id="count2">0</span></button><button type="button" id="backbar"><i>⬅️</i>Назад</button></div>
 <div id="shade"></div>
 <aside id="cart" role="dialog" aria-modal="true" aria-labelledby="ct">
 <div class="head"><h2 id="ct">Корзина</h2><button type="button" class="step" id="close" aria-label="Закрыть корзину">✕</button></div>
 <div class="sc"><button type="button" class="btn" id="again" hidden>🔁 Повторить прошлый заказ</button><div id="cl"></div>
+<button type="button" class="add" id="clear" hidden>Очистить корзину</button>
 <div class="total"><span>Итого</span><span id="sum"></span></div>
 <div id="promobox"><input id="promo" placeholder="Промокод" aria-label="Промокод"><button type="button" class="btn" id="papply">Применить</button><small id="pmsg" role="status"></small></div><p id="free" hidden></p>
 <form id="order" novalidate>
+<div class="pick" role="group" aria-label="Получение"><label><input type="radio" name="delivery" value="door" checked>Доставка</label><label><input type="radio" name="delivery" value="self">Самовывоз</label></div>
 <label>Имя<input name="name" autocomplete="name" maxlength="60"></label>
 <label>Номер телефона<input name="phone" type="tel" autocomplete="tel" placeholder="+7 7__ ___ __ __" maxlength="20"></label>
 <small>Алкоголь не доставляется: заберите его в магазине с удостоверением личности.</small>
+<div class="pick" role="group" aria-label="Способ оплаты"><label><input type="radio" name="paym" value="kaspi" checked>Kaspi</label><label><input type="radio" name="paym" value="cash">Наличные</label></div>
+<label hidden>С какой суммы нужна сдача<input name="change" type="number" inputmode="numeric" min="0" placeholder="Например: 10000"></label>
+<label>Когда<select name="when"><option value="">Как можно скорее</option><option value="at">Ко времени</option></select></label>
+<label hidden>Время<input name="at" type="time"></label>
 <label>Имя плательщика в Kaspi<input name="payer" maxlength="60" placeholder="Например: Багдаулет Н."></label>
 <label>Адрес доставки<input name="address" autocomplete="street-address" maxlength="200"></label>
 <button class="add" type="button" id="geo">📍 Моё местоположение в 2ГИС</button>
 <small id="geoinfo" role="status"></small>
-<div class="panel"><b>Условия доставки</b><br><small>Стоимость: уточняется при подтверждении<br>Минимальный заказ: уточняется<br>Время: уточняется<br>Район: уточняется</small></div>
 <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="swapok" style="width:22px;height:22px;flex:none">Если товара нет, можно заменить похожим (иначе позвоните мне)</label>
 <label>Комментарий к заказу<textarea name="comment" rows="3" maxlength="500" placeholder="Необязательно"></textarea></label>
 <p class="err" role="alert"></p>
@@ -485,7 +490,7 @@ function catalog(more){
   if(more===true){const t=document.createElement('template');t.innerHTML=html;grid.append(...[...t.content.children].slice(grid.children.length))}
   else grid.innerHTML=html;
   $('#more').hidden=list.length<=limit;$('#more').textContent='Показать ещё';
-  if(!list.length)$('#grid').innerHTML='<p style="grid-column:1/-1">Ничего не найдено. Измените фильтр.</p>';
+  if(!list.length){const t=$('#q').value.trim();$('#grid').innerHTML='<p style="grid-column:1/-1">Ничего не найдено. '+(t?`<br>Не нашли товар? <a class="btn" style="margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Здравствуйте! Не нашёл на сайте товар: '+t+'. Есть ли он у вас?')}">Спросить в WhatsApp</a>`:'Измените фильтр.')+'</p>'}
   // табак не показываем: на такой запрос — только нейтральное сообщение
   const q=words.join(' ');
   if(/(^| )(сигар|табак|темекі|sigaret|cigar|parliament|парламент|marlboro|мальборо|winston|винстон|kent( |$)|кент( |$)|esse( |$)|эссе( |$)|sobranie|chesterfield|честерфилд|camel( |$)|rothmans|ротманс|heets|terea|iqos|айкос)/.test(q)&&(!list.length||/^(сигар|табак|темекі|sigaret|cigar)/.test(q))){$('#grid').innerHTML='<p style="grid-column:1/-1">Табачные изделия на сайте не показываются и не продаются.</p>';$('#more').hidden=true}
@@ -577,27 +582,30 @@ document.addEventListener('click',e=>{
 addEventListener('storage',e=>{if(e.key===KEY){cart=readCart();paint()}});
 function orderText(f){
  const lines=Object.entries(cart).map(([id,n])=>`${byId[id].t} × ${n}${byId[id].u?' '+byId[id].u:''} — ${byId[id].p?money(byId[id].p*n):'цена уточняется'}${byId[id].c==ALC?' (САМОВЫВОЗ, проверить 21+)':''}`);
- return ['🛒 НОВЫЙ ЗАКАЗ — СӘЛЕМ','',`👤 Имя: ${f.name}`,`📞 Телефон: ${f.phone}`,...(f.payer?[`💳 Плательщик в Kaspi: ${f.payer}`]:[]),`📍 Адрес: ${f.address||(geoLink?'по геоточке':'самовывоз из магазина')}`,...(geoLink?[`🗺 2ГИС: ${geoLink}`]:[]),`🔁 Нет товара: ${$('#order').elements.swapok.checked?'заменить похожим':'позвонить'}`,...(f.comment?[`💬 Комментарий: ${f.comment}`]:[]),'','📦 ТОВАРЫ:',...lines,'',...(SHOP.promo[promo]?[`🎁 Промокод ${promo}: -${SHOP.promo[promo]}%`]:[]),`💰 ИТОГО: ${money(total())}${Object.keys(cart).some(id=>!byId[id].p)?' + товары с ценой по уточнению':''}`].join('\n');
+ return ['🛒 НОВЫЙ ЗАКАЗ — СӘЛЕМ','',`👤 Имя: ${f.name}`,`📞 Телефон: ${f.phone}`,`💰 Оплата: ${f.cash?'наличные'+(f.change?', сдача с '+money(+f.change):''):'Kaspi'}`,`⏰ Время: ${f.at||'как можно скорее'}`,...(f.payer?[`💳 Плательщик в Kaspi: ${f.payer}`]:[]),`📍 Адрес: ${f.self?'самовывоз из магазина':f.address||(geoLink?'по геоточке':'самовывоз из магазина')}`,...(geoLink&&!f.self?[`🗺 2ГИС: ${geoLink}`]:[]),`🔁 Нет товара: ${$('#order').elements.swapok.checked?'заменить похожим':'позвонить'}`,...(f.comment?[`💬 Комментарий: ${f.comment}`]:[]),'','📦 ТОВАРЫ:',...lines,'',...(SHOP.promo[promo]?[`🎁 Промокод ${promo}: -${SHOP.promo[promo]}%`]:[]),`💰 ИТОГО: ${money(total())}${Object.keys(cart).some(id=>!byId[id].p)?' + товары с ценой по уточнению':''}`].join('\n');
 }
 function sendOrder(){
  const form=$('#order'),el=form.elements,f={};
  for(const k of['name','phone','payer','address','comment'])f[k]=el[k].value.trim();
- const digits=f.phone.replace(/\D/g,'').length;
- const bad=[['name',f.name.length<2,'Укажите имя'],['phone',!/^[+\d\s()-]+$/.test(f.phone)||digits<10||digits>15,'Укажите номер телефона, не менее 10 цифр'],['address',Object.keys(cart).some(id=>byId[id].c!=ALC)&&f.address.length<5&&!geoLink,'Укажите адрес доставки']].filter(x=>x[1]);
+ f.self=el.delivery.value==='self';if(f.self)f.address='';
+  f.cash=el.paym.value==='cash';f.change=f.cash?el.change.value:'';if(f.cash)f.payer='';
+  f.at=el.when.value?el.at.value:'';
+  const digits=f.phone.replace(/\D/g,'').length;
+ const bad=[['name',f.name.length<2,'Укажите имя'],['phone',!/^[+\d\s()-]+$/.test(f.phone)||digits<10||digits>15,'Укажите номер телефона, не менее 10 цифр'],['address',!f.self&&Object.keys(cart).some(id=>byId[id].c!=ALC)&&f.address.length<5&&!geoLink,'Укажите адрес доставки']].filter(x=>x[1]);
  for(const k of['name','phone','address'])el[k].setAttribute('aria-invalid',bad.some(x=>x[0]===k));
  form.querySelector('.err').textContent=bad.map(x=>x[2]).join('. ');
  if(!Object.keys(cart).length){toast('Корзина пуста');return}
  if(bad.length){el[bad[0][0]].focus();return}
- if(SHOP.min&&(f.address||geoLink)&&subtotal()<SHOP.min){form.querySelector('.err').textContent='Минимальный заказ для доставки: '+money(SHOP.min);return}
+ if(SHOP.min&&!f.self&&(f.address||geoLink)&&subtotal()<SHOP.min){form.querySelector('.err').textContent='Минимальный заказ для доставки: '+money(SHOP.min);return}
  try{localStorage.setItem('salem-last',JSON.stringify(cart))}catch{}
  const url=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(orderText(f))}`;
- const copied=CONFIG.kaspi&&Object.keys(cart).every(id=>byId[id].p)?copySum():Promise.resolve(false);
+ const copied=!f.cash&&CONFIG.kaspi&&Object.keys(cart).every(id=>byId[id].p)?copySum():Promise.resolve(false);
  const w=window.open(url,'_blank');if(w)w.opener=null;
  $('#done').innerHTML=(w?'✅ WhatsApp открыт в новой вкладке. Нажмите там «Отправить». Корзина сохранена.':'Браузер не открыл новое окно.')+` <a href="${esc(url)}" target="_blank" rel="noopener">Открыть WhatsApp ещё раз</a>`;
  $('#done').scrollIntoView({block:'nearest'});
  $('#rform').hidden=false;try{localStorage.setItem('salem-ordered','1')}catch{}
  // после возврата из WhatsApp один раз открываем оплату Kaspi
- payNext=!!(w&&CONFIG.kaspi&&Object.keys(cart).every(id=>byId[id].p));
+ payNext=!!(w&&!f.cash&&CONFIG.kaspi&&Object.keys(cart).every(id=>byId[id].p));
  if(payNext){$('#payinfo').textContent='Сумма к оплате: '+money(total())+'. Отправьте заказ в WhatsApp и вернитесь на сайт: Kaspi откроется сам.';$('#payinfo').scrollIntoView({block:'nearest'});copied.then(ok=>{if(ok)$('#payinfo').textContent+=' Сумма уже скопирована: вставьте её в Kaspi.'})}
 }
 $('#send').onclick=sendOrder;
@@ -774,32 +782,41 @@ paint();
 })();
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 <script>
-// шынайы қар: тереңдік, жел, айналу
+// шынайы қар: үш қабат, әртүрлі ұлпалар, жел, жылтыр
 (()=>{
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  const c=document.createElement('canvas');c.id='snow';c.setAttribute('aria-hidden','true');document.body.append(c);
- const x=c.getContext('2d'),R=Math.random;let w,h,f=[],last=0,time=0;
- const sprite=draw=>{const s=document.createElement('canvas');s.width=s.height=64;const g=s.getContext('2d');g.translate(32,32);draw(g);return s};
- // жұмсақ түйіршік
- const soft=sprite(g=>{const r=g.createRadialGradient(0,0,0,0,0,30);r.addColorStop(0,'#fff');r.addColorStop(.45,'rgba(235,244,255,.9)');r.addColorStop(.7,'rgba(160,195,235,.35)');r.addColorStop(1,'rgba(160,195,235,0)');g.fillStyle=r;g.fillRect(-32,-32,64,64)});
- // алты сәулелі ұлпа
- const crystal=sprite(g=>{g.lineCap='round';for(const [col,lw] of [['rgba(120,165,220,.55)',5],['#fff',2.6]]){g.strokeStyle=col;g.lineWidth=lw;for(let i=0;i<6;i++){g.save();g.rotate(i*Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-27);for(const [y,l] of [[-11,8],[-19,6]]){g.moveTo(-l,y-l*.7);g.lineTo(0,y);g.lineTo(l,y-l*.7)}g.stroke();g.restore()}}});
- const make=top=>{const z=R()**2,star=z>.55&&R()<.6;return{x:R()*w,y:top?-20:R()*h,z,star,s:star?9+z*9:3+z*8,v:18+z*55,p:R()*7,f:.6+R()*1.4,a:R()*7,r:(R()-.5)*1.2}};
- function size(){const d=1;w=innerWidth;h=innerHeight;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);
-  const n=Math.min(45,Math.round(w/10));while(f.length<n)f.push(make());f.length=n}
+ const x=c.getContext('2d'),R=Math.random,TAU=Math.PI*2;let w,h,f=[],last=0,time=0;
+ const sprite=draw=>{const s=document.createElement('canvas');s.width=s.height=96;const g=s.getContext('2d');g.translate(48,48);g.lineCap=g.lineJoin='round';draw(g);return s};
+ const glow=(g,r,a)=>{const q=g.createRadialGradient(0,0,0,0,0,r);q.addColorStop(0,`rgba(255,255,255,${a})`);q.addColorStop(.5,`rgba(225,240,255,${a*.55})`);q.addColorStop(1,'rgba(180,210,245,0)');g.fillStyle=q;g.beginPath();g.arc(0,0,r,0,TAU);g.fill()};
+ // алты сәулелі ұлпалардың үш түрі
+ const crystal=(branches,plate)=>sprite(g=>{glow(g,46,.28);
+  for(const [col,lw] of [['rgba(130,175,225,.45)',5.5],['#fff',2.4]]){g.strokeStyle=col;g.lineWidth=lw;
+   for(let i=0;i<6;i++){g.save();g.rotate(i*TAU/6);g.beginPath();g.moveTo(0,0);g.lineTo(0,-40);
+    for(const [y,l] of branches){g.moveTo(-l,y-l*.75);g.lineTo(0,y);g.lineTo(l,y-l*.75)}g.stroke();g.restore()}
+   if(plate){g.beginPath();for(let i=0;i<6;i++)g.lineTo(Math.sin(i*TAU/6)*plate,-Math.cos(i*TAU/6)*plate);g.closePath();g.stroke()}}});
+ const stars=[crystal([[-16,11],[-28,9]],0),crystal([[-24,8],[-32,6]],14),crystal([[-12,6],[-22,12],[-33,6]],7)];
+ const soft=sprite(g=>glow(g,44,1));
+ const make=top=>{const r=R(),layer=r<.55?0:r<.88?1:2,z=[.15,.5,1][layer]*(.8+R()*.4);
+  return{x:R()*w,y:top?-30:R()*h,z,layer,img:layer===0||(layer===1&&R()<.5)?soft:stars[R()*3|0],
+   s:layer===0?4+R()*4:layer===1?10+R()*7:19+R()*11,v:16+z*48,p:R()*TAU,f:.5+R(),a:R()*TAU,r:(R()-.5)*.9,t:R()*TAU}};
+ function size(){const d=Math.min(devicePixelRatio||1,1.75);w=innerWidth;h=innerHeight;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);
+  const n=Math.min(75,Math.round(w/6));while(f.length<n)f.push(make());f.length=n;f.sort((a,b)=>a.z-b.z)}
  addEventListener('resize',size);size();
  requestAnimationFrame(function step(t){
-  if(t-last<31){requestAnimationFrame(step);return}
   const dt=Math.min(.05,(t-last)/1000);last=t;time+=dt;
-  const wind=Math.sin(time*.23)*14+Math.sin(time*.071)*18;
+  const wind=Math.sin(time*.19)*12+Math.sin(time*.053)*20+Math.max(0,Math.sin(time*.11))**6*45;
   x.clearRect(0,0,w,h);
   for(const s of f){
-   s.p+=dt*s.f;s.a+=dt*s.r;s.y+=s.v*(1+Math.sin(s.p*1.7)*.18)*dt;s.x+=(wind*(.3+s.z)+Math.sin(s.p)*16)*dt;
-   if(s.y>h+20)Object.assign(s,make(true));
-   if(s.x>w+20)s.x=-20;else if(s.x<-20)s.x=w+20;
-   x.save();x.globalAlpha=.55+s.z*.45;x.translate(s.x,s.y);x.rotate(s.a);
-   if(s.star)x.scale(1,.55+.45*Math.abs(Math.cos(s.p)));
-   x.drawImage(s.star?crystal:soft,-s.s/2,-s.s/2,s.s,s.s);x.restore();
+   s.p+=dt*s.f;s.a+=dt*s.r;s.t+=dt*1.3;
+   s.y+=s.v*(1+Math.sin(s.p*1.6)*.2)*dt;
+   s.x+=(wind*(.25+s.z)+Math.sin(s.p)*18+Math.sin(s.y*.012+time*.6)*10)*dt;
+   if(s.y>h+30)Object.assign(s,make(true));
+   if(s.x>w+30)s.x=-30;else if(s.x<-30)s.x=w+30;
+   x.save();x.translate(s.x,s.y);
+   x.globalAlpha=(s.layer===0?.6:.9)*(.85+Math.sin(s.t*2)*.15);
+   if(s.img!==soft){x.rotate(Math.sin(s.p*.7)*.6);x.scale(.45+.55*Math.abs(Math.cos(s.t*.6)),1);x.rotate(s.a)}
+   x.drawImage(s.img,-s.s/2,-s.s/2,s.s,s.s);x.restore();
   }
   requestAnimationFrame(step);
  });
@@ -853,11 +870,56 @@ paint();
   const c=$('#promo').value.trim().toUpperCase();promo=SHOP.promo[c]?c:'';
   $('#pmsg').textContent=promo?` Скидка ${SHOP.promo[c]}% применена`:' Такого промокода нет';paint();
  };
- const terms=$('#geoinfo').nextElementSibling.querySelector('small');
- const v=x=>x||'уточняется';
- terms.innerHTML=['Стоимость: '+esc(v(SHOP.price)),'Минимальный заказ: '+v(SHOP.min&&money(SHOP.min)),'Время: '+esc(v(SHOP.time)),'Район: '+esc(v(SHOP.area))].join('<br>');
  paint();
 })();
 </script>
 
+<style>#clear{align-self:flex-end;margin:8px 0}#clear[hidden]{display:none}</style>
+<script>
+// очистка корзины (два нажатия) и запоминание данных клиента
+(()=>{
+ const b=$('#clear'),el=$('#order').elements,K='salem-client',F=['name','phone','address','payer'];
+ let t;
+ const idle=()=>{clearTimeout(t);delete b.dataset.sure;b.textContent='Очистить корзину'};
+ const prev=window.extra;
+ window.extra=()=>{prev&&prev();b.hidden=!Object.keys(cart).length;if(b.hidden)idle()};
+ b.onclick=()=>{
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Нажмите ещё раз, чтобы очистить';t=setTimeout(idle,3000);return}
+  cart={};store(KEY,cart);$('#done').textContent='';paint();idle();
+ };
+ const saved=load(K,{});
+ for(const k of F)if(typeof saved[k]==='string')el[k].value=saved[k];
+ $('#order').addEventListener('input',()=>{
+  try{localStorage.setItem(K,JSON.stringify(Object.fromEntries(F.map(k=>[k,el[k].value]))))}catch{}
+ });
+ paint();
+})();
+</script>
+<style>
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}#order .pick label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:11px;font-size:15px}
+#order .pick label:has(:checked){border-color:var(--red)}#order .pick input{width:18px;height:18px;padding:0;accent-color:var(--red)}
+#order select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;font-size:16px}
+#bsum,#hsum{font:inherit;white-space:nowrap}
+</style>
+<script>
+// доставка/самовывоз, оплата, время, сумма на кнопке
+(()=>{
+ const form=$('#order'),el=form.elements,wrap=n=>el[n].closest('label');
+ const sync=()=>{
+  const self=el.delivery.value==='self',cash=el.paym.value==='cash';
+  wrap('address').hidden=$('#geo').hidden=$('#geoinfo').hidden=self;
+  wrap('change').hidden=!cash;wrap('payer').hidden=$('#pay').hidden=$('#payinfo').hidden=cash;
+  wrap('at').hidden=!el.when.value;
+  if(cash){payNext=false;$('#payinfo').textContent=''}
+ };
+ form.addEventListener('change',sync);
+ const prev=window.extra;
+ window.extra=()=>{
+  prev&&prev();
+  const ids=Object.keys(cart),sum=ids.length?total():0;
+  $('#bsum').textContent=sum?money(sum):'Корзина';$('#hsum').textContent=sum?money(sum):'';
+ };
+ sync();paint();
+})();
+</script>
 </body></html>
