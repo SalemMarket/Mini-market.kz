@@ -47,7 +47,7 @@ aside{position:fixed;z-index:20;top:0;bottom:0;right:0;width:min(400px,100%);bac
 #toast{position:fixed;z-index:30;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));background:#34373e;color:#fff;border-radius:16px;padding:12px 18px;width:max-content;max-width:90%;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.3s}#toast.show{opacity:1;transform:translate(-50%,0)}
 #bar{display:none}footer{text-align:center;color:var(--mute);padding:30px 16px}
 @media(max-width:700px){nav,header .btn{display:none}.hero,.info{grid-template-columns:1fr}.hero{padding:30px 20px}.grid{grid-template-columns:1fr 1fr;gap:10px}
-#bar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;z-index:8;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);text-align:center;font-weight:600;font-size:13px}#bar>*{padding:18px 0}}
+#bar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;z-index:8;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);text-align:center;font-weight:600;font-size:13px}#bar>*{padding:18px 0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 h1,h2,.logo{font-family:Unbounded,Manrope,sans-serif;font-weight:600;letter-spacing:-.02em}h1{font-size:clamp(28px,5vw,50px);line-height:1.18}h2{font-size:24px;margin-top:52px}
 .hero{min-height:380px;background:radial-gradient(circle at 82% 25%,#ff6b6b88,transparent 45%),linear-gradient(125deg,#d7192d,#7d0715);box-shadow:0 24px 50px #9d0b1d40}
@@ -69,7 +69,7 @@ aside{border-radius:24px 0 0 24px;box-shadow:-20px 0 50px #0003;transition:trans
 html,body{overflow-x:clip;max-width:100%;overscroll-behavior-x:none}.item,.hero>*,.info>*{min-width:0}.item span,.item b{overflow-wrap:anywhere}.chips{overscroll-behavior-x:contain}
 @media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero,.info{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){#bar{padding-left:6px;padding-right:6px;border-radius:32px;touch-action:none;user-select:none;-webkit-user-select:none;backdrop-filter:blur(22px) saturate(1.8);transition:transform .5s cubic-bezier(.3,1.3,.5,1)}
-#bar:before{content:"";position:absolute;top:5px;bottom:5px;left:6px;width:calc((100% - 12px)/4);border-radius:26px;background:color-mix(in srgb,var(--ink) 11%,transparent);box-shadow:inset 0 1px 1px #ffffff55,inset 0 -1px 1px #0002;translate:calc(var(--x,0)*100%) 0;transition:translate .55s cubic-bezier(.32,1.5,.5,1),scale .25s}
+#bar:before{content:"";position:absolute;top:5px;bottom:5px;left:6px;width:calc((100% - 12px)/5);border-radius:26px;background:color-mix(in srgb,var(--ink) 11%,transparent);box-shadow:inset 0 1px 1px #ffffff55,inset 0 -1px 1px #0002;translate:calc(var(--x,0)*100%) 0;transition:translate .55s cubic-bezier(.32,1.5,.5,1),scale .25s}
 #bar.drag:before{scale:1.1 1.14;transition:scale .2s}#bar>*{position:relative;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}#bar i{transition:scale .45s cubic-bezier(.3,1.8,.5,1)}#bar .on i{scale:1.2}#bar.small{transform:translateY(5px) scale(.9)}}
 .open24{display:inline-flex;align-items:center;gap:8px;background:#ffffff22;border:1px solid #ffffff44;border-radius:99px;padding:6px 14px;margin-bottom:16px;font-weight:600;font-size:13px}.open24:before{content:"";width:8px;height:8px;border-radius:50%;background:#5dff9b}
 #catalog .chips{position:sticky;top:calc(69px + env(safe-area-inset-top,0px));z-index:5;margin:0 -16px 8px;padding:10px 16px;background:var(--bg)}
@@ -266,7 +266,7 @@ body:not(.open) #shade{transition:opacity .3s ease,visibility .3s!important}
 </style>
 <style>.hero::before{height:40px!important;filter:none!important;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20400%2044%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22/%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23f6faff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23cfe0f5%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M0%200H400V17C388%2017%20384%2027%20372%2026S356%2015%20338%2017%20318%2033%20302%2031%20290%2018%20270%2018%20250%2025%20232%2024%20212%2015%20192%2017%20176%2036%20158%2034%20146%2018%20124%2018%20104%2027%2086%2025%2068%2015%2050%2018%2034%2031%2020%2029%208%2020%200%2021Z%22%20transform%3D%22translate%280%204%29%22%20fill%3D%22%234a0410%22%20opacity%3D%22.22%22/%3E%3Cpath%20d%3D%22M0%200H400V17C388%2017%20384%2027%20372%2026S356%2015%20338%2017%20318%2033%20302%2031%20290%2018%20270%2018%20250%2025%20232%2024%20212%2015%20192%2017%20176%2036%20158%2034%20146%2018%20124%2018%20104%2027%2086%2025%2068%2015%2050%2018%2034%2031%2020%2029%208%2020%200%2021Z%22%20fill%3D%22url%28%23g%29%22/%3E%3Cpath%20d%3D%22M0%209C40%203%2070%2015%20112%2010S190%203%20232%2010%20320%2014%20400%206V0H0Z%22%20fill%3D%22%23fff%22/%3E%3Cg%20fill%3D%22%23b9d3f0%22%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%228%22%20r%3D%221%22/%3E%3Ccircle%20cx%3D%2278%22%20cy%3D%2212%22%20r%3D%220.8%22/%3E%3Ccircle%20cx%3D%22131%22%20cy%3D%226%22%20r%3D%221.1%22/%3E%3Ccircle%20cx%3D%22204%22%20cy%3D%2210%22%20r%3D%220.8%22/%3E%3Ccircle%20cx%3D%22263%22%20cy%3D%227%22%20r%3D%221%22/%3E%3Ccircle%20cx%3D%22322%22%20cy%3D%2211%22%20r%3D%220.9%22/%3E%3Ccircle%20cx%3D%22371%22%20cy%3D%228%22%20r%3D%221.1%22/%3E%3Ccircle%20cx%3D%22163%22%20cy%3D%2224%22%20r%3D%220.9%22/%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%2223%22%20r%3D%220.8%22/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100% no-repeat!important}.hero{padding-top:40px!important}</style>
 </head><body><div id="load" aria-hidden="true">Сәлем</div>
-<header><div class="w"><a class="logo" href="#home">Сәлем</a><nav><a href="#catalog">Каталог</a><a href="#reviews" id="rnav" hidden>Отзывы</a><a href="#contacts">Контакты</a></nav><a class="cartbtn hc" href="#contacts"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 10-14 0C5 14.8 12 21 12 21zM12 7.5v4M10 9.5h4"/></svg> Контакты</a><button type="button" class="cartbtn" id="cartbtn" aria-haspopup="dialog"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01"/></svg> Корзина <b id="hsum"></b> <span class="n" id="count">0</span></button></div></header>
+<header><div class="w"><a class="logo" href="#home">Сәлем</a><nav><a href="#catalog">Каталог</a><a href="#reviews" id="rnav" hidden>Отзывы</a><a href="#contacts">Контакты</a><a href="#" id="ratenav">Отзыв</a></nav><a class="cartbtn hc" href="#contacts"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 10-14 0C5 14.8 12 21 12 21zM12 7.5v4M10 9.5h4"/></svg> Контакты</a><button type="button" class="cartbtn" id="cartbtn" aria-haspopup="dialog"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01"/></svg> Корзина <b id="hsum"></b> <span class="n" id="count">0</span></button></div></header>
 <main class="w">
 <section class="hero" id="home"><div><div class="open24">Открыто круглосуточно</div><h1>Мини-маркет Сәлем</h1><p>Свежие продукты для дома в Астане.</p><div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn" style="background:#ffffff26;color:#fff;border:1px solid #fff8" href="https://2gis.kz/astana/geo/70000001075948594" target="_blank" rel="noopener"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 10-14 0C5 14.8 12 21 12 21zM12 7.5v4M10 9.5h4"/></svg> Маршрут в 2ГИС</a></div></div><div class="food" aria-hidden="true">🥬🍅🥖<br>🧀🍎🥛</div></section>
 <style>#sets{margin-top:24px}#sbtn{width:100%}#slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:12px}#slist[hidden]{display:none}#slist>div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}</style>
@@ -293,7 +293,7 @@ function sanim(){
 </section>
 <section id="contacts"><h2>Контакты</h2><div class="info"><div class="panel"><p><b>Адрес</b><br>г. Астана, ЖК Sat City, блок L</p><p><b>Телефон</b><br><a href="tel:+77472894884">+7 747 289 4884</a></p><p><b>График работы</b><br>Круглосуточно</p></div><div class="map"><b>📍 Астана</b><span>ЖК Sat City, блок L</span><a class="btn" href="https://2gis.kz/astana/geo/70000001075948594" target="_blank" rel="noopener">Открыть 2ГИС</a></div></div></section>
 </main><footer>Мини-маркет «Сәлем». Наличие и цены уточняются при подтверждении заказа.</footer>
-<div id="bar"><a href="#home"><i><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></i>Главная</a><a href="#catalog"><i><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></i>Каталог</a><button type="button" id="cartbar" aria-haspopup="dialog"><i><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01"/></svg></i><b id="bsum">Корзина</b> <span class="n" id="count2">0</span></button><button type="button" id="backbar"><i><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></i>Назад</button></div>
+<div id="bar"><a href="#home"><i><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></i>Главная</a><a href="#catalog"><i><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></i>Каталог</a><button type="button" id="cartbar" aria-haspopup="dialog"><i><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01"/></svg></i><b id="bsum">Корзина</b> <span class="n" id="count2">0</span></button><button type="button" id="ratebar" aria-haspopup="dialog"><i><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.2-5.6 3.2 1.3-6.2L3 9.5l6.3-.7z"/></svg></i>Отзыв</button><button type="button" id="backbar"><i><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></i>Назад</button></div>
 <style>#sets{display:none!important}</style>
 <div id="shade"></div>
 <aside id="cart" role="dialog" aria-modal="true" aria-labelledby="ct">
@@ -374,7 +374,7 @@ function lens(move){
  pill.raf=requestAnimationFrame(step);
 }
 // ФОТО: только свои (из админ-панели или папка img, имя файла = штрихкод)
-function setImg(el,src,fail){const m=new Image();m.alt=byId[el.dataset.ph]?.t||'';m.style.cssText='width:100%;height:100%;object-fit:contain;border-radius:inherit;background:#fff';m.onload=()=>el.replaceChildren(m);m.onerror=fail||null;m.src=src}
+function setImg(el,src,fail){const m=new Image();m.alt=byId[el.dataset.ph]?.t||'';m.style.cssText='width:100%;height:100%;object-fit:contain;border-radius:inherit;background:#fff';m.onload=()=>el.replaceChildren(m);m.onerror=fail||null;m.decoding='async';m.src=src}
 const see=window.IntersectionObserver&&new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;see.unobserve(x.target);const el=x.target,id=el.dataset.ph;if(byId[id]?.img){setImg(el,byId[id].img);return}setImg(el,`img/${encodeURIComponent(id)}.jpg`)}),{rootMargin:'100px'});
 function loadPhotos(){if(see){see.disconnect();document.querySelectorAll('[data-ph]').forEach(el=>see.observe(el))}}
 const ALC=13;let adult=false;try{adult=sessionStorage.getItem('salem-21')==='1'}catch{}
@@ -579,10 +579,10 @@ if(!calm){const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecti
 const bar=$('#bar'),tabs=[...bar.children];
 let drag=false,moved=false,start=0,lock=0,last=0;
 function pick(i){bar.style.setProperty('--x',i);tabs.forEach((t,k)=>t.classList.toggle('on',k==i))}
-const pos=e=>{const r=bar.getBoundingClientRect();return Math.max(0,Math.min(2,(e.clientX-r.left-6)/((r.width-12)/4)-.5))};
+const pos=e=>{const r=bar.getBoundingClientRect();return Math.max(0,Math.min(3,(e.clientX-r.left-6)/((r.width-12)/5)-.5))};
 bar.onpointerdown=e=>{drag=true;moved=false;start=e.clientX};
 bar.onpointermove=e=>{if(!drag||(!moved&&Math.abs(e.clientX-start)<8))return;moved=true;bar.setPointerCapture(e.pointerId);bar.classList.add('drag');bar.style.setProperty('--x',pos(e))};
-bar.onpointerup=e=>{if(!drag)return;drag=false;bar.classList.remove('drag');if(!moved)return;const i=Math.round(pos(e));if(i==2){toggle(true);sync();return}pick(i);lock=Date.now()+900;$(tabs[i].getAttribute('href')).scrollIntoView()};
+bar.onpointerup=e=>{if(!drag)return;drag=false;bar.classList.remove('drag');if(!moved)return;const i=Math.round(pos(e));if(i==2){toggle(true);sync();return}if(i==3){openRate();return}pick(i);lock=Date.now()+900;$(tabs[i].getAttribute('href')).scrollIntoView()};
 bar.onpointercancel=()=>{drag=false;bar.classList.remove('drag')};
 bar.addEventListener('click',e=>{if(moved){moved=false;e.preventDefault();e.stopPropagation();return}const i=tabs.indexOf(e.target.closest('#bar>*'));if(i>=0&&i<2){pick(i);lock=Date.now()+900}},true);
 $('#backbar').onclick=()=>{if(!$('#back').hidden)goBack();else scrollTo({top:0,behavior:'smooth'})};
@@ -860,10 +860,11 @@ paint();
    img:near?soft:z<.3?dot:flakes[R()*flakes.length|0],
    s:near?16+R()*12:2.2+z*9.5,v:near?95+R()*40:22+z*60+R()*10,
    o:near?.3:.45+z*.5,p:R()*TAU,f:.6+R()*1.6,sw:5+R()*16,a:R()*TAU,r:(R()-.5)*1.6}};
- function size(){const d=Math.min(2,devicePixelRatio||1);w=innerWidth;h=innerHeight;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);
+ function size(){const d=Math.min(1.5,devicePixelRatio||1);w=innerWidth;h=innerHeight;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);
   const n=Math.max(120,Math.min(550,Math.round(w*h/1800)));while(f.length<n)f.push(make());f.length=n;f.sort((a,b)=>a.z-b.z)}
  addEventListener('resize',size);size();
  requestAnimationFrame(function step(t){
+  if(document.body.classList.contains('incat')){last=t;requestAnimationFrame(step);return}
   const dt=Math.min(.05,(t-last)/1000);last=t;time+=dt;
   // жел баяу өзгереді, кейде екпін соғады
   const gust=Math.max(0,Math.sin(time*.13)*Math.sin(time*.31+2))**2*90;
@@ -1038,7 +1039,6 @@ document.getElementById('rate').append(document.querySelector('#rate>button'));
 <style>.rbtn{display:block;width:100%;margin:12px 0}</style>
 <script>
 (()=>{const mk=()=>{const b=document.createElement('button');b.type='button';b.className='btn rbtn';b.textContent='⭐ Оставить отзыв';b.hidden=true;b.onclick=()=>{showRate();document.querySelector('#rate .ok').hidden=true};return b},a=mk(),c=mk();
-document.getElementById('contacts').before(a);document.getElementById('done').after(c);
 const upd=()=>{try{a.hidden=c.hidden=!localStorage.getItem('salem-ordered')}catch{}};upd();
 const old=showRate;showRate=()=>{old();document.querySelector('#rate .ok').hidden=false;upd()};})();
 </script>
@@ -1051,6 +1051,7 @@ if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
  const f=Array.from({length:10},()=>({x:R(),y:R(),s:4+R()*4,v:45+R()*35,p:R()*6}));
  let last=0;
  requestAnimationFrame(function step(t){
+  if(document.body.classList.contains('incat')){last=t;requestAnimationFrame(step);return}
   const dt=Math.min(.05,(t-last)/1000),w=innerWidth,h=innerHeight;last=t;
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   x.clearRect(0,0,w,h);x.strokeStyle='rgba(120,160,210,.45)';x.lineCap='round';
@@ -1064,5 +1065,32 @@ if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
   requestAnimationFrame(step);
  });
 }
+</script>
+<script>
+function openRate(){showRate();document.querySelector('#rate .ok').hidden=true}
+for(const id of ['ratebar','ratenav'])document.getElementById(id).addEventListener('click',e=>{e.preventDefault();openRate()});
+</script>
+<style>
+body.incat canvas{display:none!important}
+body.incat::after{display:none}
+body.incat #grid .item{background:var(--card)!important;box-shadow:none!important;transition:none!important;contain-intrinsic-size:auto 290px}
+body.incat #tabs button,body.incat #tools select,body.incat #q,body.incat #bar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+body.incat #bar{background:var(--card)!important}
+</style>
+<script>
+{const c=document.getElementById('catalog'),f=()=>document.body.classList.toggle('incat',!c.classList.contains('closed')||c.classList.contains('searching'));
+new MutationObserver(f).observe(c,{attributes:true,attributeFilter:['class']});f()}
+</script>
+<style>
+#lite{display:none;position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}
+body.incat #lite{display:block}
+#lite i{position:absolute;top:0;font-style:normal;line-height:1;color:#fff;text-shadow:0 0 3px #5f87b9;opacity:.75;transform:translateY(-30px);animation:lf linear infinite;will-change:transform}
+@keyframes lf{from{transform:translate3d(0,-30px,0) rotate(0)}50%{transform:translate3d(22px,50vh,0) rotate(120deg)}to{transform:translate3d(-6px,105vh,0) rotate(240deg)}}
+@media (prefers-reduced-motion:reduce){#lite{display:none!important}}
+</style>
+<div id="lite" aria-hidden="true"></div>
+<script>
+for(let k=0;k<12;k++){const f=document.createElement('i'),t=8+Math.random()*7;f.textContent='❄︎';
+f.style.cssText=`left:${(k+Math.random())*100/12}%;font-size:${9+Math.random()*9}px;animation-duration:${t}s;animation-delay:${-Math.random()*t}s`;document.getElementById('lite').append(f)}
 </script>
 </body></html>
