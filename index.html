@@ -317,6 +317,13 @@ function sanim(){
 <small id="geoinfo" role="status"></small>
 <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="swapok" style="width:22px;height:22px;flex:none">Если товара нет, можно заменить похожим (иначе позвоните мне)</label>
 <label>Комментарий к заказу<textarea name="comment" rows="3" maxlength="500" placeholder="Необязательно"></textarea></label>
+<div id="vr">
+<button type="button" class="add" id="vrbtn">🎤 Записать голосовое к заказу</button>
+<audio id="vrplay" controls hidden style="width:100%;margin-top:8px"></audio>
+<small id="vrinfo" role="status" style="display:block"></small>
+<button type="button" class="add" id="vrretry" hidden>Загрузить ещё раз</button>
+<button type="button" class="add" id="vrdel" hidden>Удалить запись</button>
+</div>
 <p class="err" role="alert"></p>
 <button class="btn" type="button" id="pay" style="background:#f14635;color:#fff">💳 Оплатить через Kaspi</button>
 <small id="payinfo" role="status"></small>
@@ -627,7 +634,7 @@ document.addEventListener('click',e=>{
 addEventListener('storage',e=>{if(e.key===KEY){cart=readCart();paint()}});
 function orderText(f){
  const lines=Object.entries(cart).map(([id,n])=>`${byId[id].t} × ${n}${byId[id].u?' '+byId[id].u:''} — ${byId[id].p?money(byId[id].p*n):'цена уточняется'}${byId[id].c==ALC?' (САМОВЫВОЗ, проверить 21+)':''}`);
- return ['🛒 НОВЫЙ ЗАКАЗ — СӘЛЕМ','',`👤 Имя: ${f.name}`,`📞 Телефон: ${f.phone}`,`💰 Оплата: ${f.cash?'наличные'+(f.change?', сдача с '+money(+f.change):''):'Kaspi'}`,`⏰ Время: ${f.at||'как можно скорее'}`,...(f.payer?[`💳 Плательщик в Kaspi: ${f.payer}`]:[]),`📍 Адрес: ${f.self?'самовывоз из магазина':f.address||(geoLink?'по геоточке':'самовывоз из магазина')}`,...(geoLink&&!f.self?[`🗺 2ГИС: ${geoLink}`]:[]),`🔁 Нет товара: ${$('#order').elements.swapok.checked?'заменить похожим':'позвонить'}`,...(f.comment?[`💬 Комментарий: ${f.comment}`]:[]),'','📦 ТОВАРЫ:',...lines,'',...(SHOP.promo[promo]?[`🎁 Промокод ${promo}: -${SHOP.promo[promo]}%`]:[]),`💰 ИТОГО: ${money(total())}${Object.keys(cart).some(id=>!byId[id].p)?' + товары с ценой по уточнению':''}`].join('\n');
+ return ['🛒 НОВЫЙ ЗАКАЗ — СӘЛЕМ','',`👤 Имя: ${f.name}`,`📞 Телефон: ${f.phone}`,`💰 Оплата: ${f.cash?'наличные'+(f.change?', сдача с '+money(+f.change):''):'Kaspi'}`,`⏰ Время: ${f.at||'как можно скорее'}`,...(f.payer?[`💳 Плательщик в Kaspi: ${f.payer}`]:[]),`📍 Адрес: ${f.self?'самовывоз из магазина':f.address||(geoLink?'по геоточке':'самовывоз из магазина')}`,...(geoLink&&!f.self?[`🗺 2ГИС: ${geoLink}`]:[]),`🔁 Нет товара: ${$('#order').elements.swapok.checked?'заменить похожим':'позвонить'}`,...(f.comment?[`💬 Комментарий: ${f.comment}`]:[]),...(voiceUrl?[`🎤 Голосовое: ${voiceUrl}`]:[]),'','📦 ТОВАРЫ:',...lines,'',...(SHOP.promo[promo]?[`🎁 Промокод ${promo}: -${SHOP.promo[promo]}%`]:[]),`💰 ИТОГО: ${money(total())}${Object.keys(cart).some(id=>!byId[id].p)?' + товары с ценой по уточнению':''}`].join('\n');
 }
 function sendOrder(){
  const form=$('#order'),el=form.elements,f={};
@@ -642,10 +649,11 @@ function sendOrder(){
  if(!Object.keys(cart).length){toast('Корзина пуста');return}
  if(bad.length){el[bad[0][0]].focus();return}
  if(SHOP.min&&!f.self&&(f.address||geoLink)&&subtotal()<SHOP.min){form.querySelector('.err').textContent='Минимальный заказ для доставки: '+money(SHOP.min);return}
+ if(vrRec||vrBlob&&!voiceUrl){form.querySelector('.err').textContent='Голосовое ещё не загружено. Остановите запись и дождитесь загрузки или удалите её.';return}
  try{localStorage.setItem('salem-last',JSON.stringify(cart))}catch{}
  const url=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(orderText(f))}`;
  const copied=!f.cash&&CONFIG.kaspi&&Object.keys(cart).every(id=>byId[id].p)?copySum():Promise.resolve(false);
- const w=window.open(url,'_blank');if(w)w.opener=null;
+ const w=window.open(url,'_blank');if(w){w.opener=null;vrClear()}
  $('#done').innerHTML=(w?'<div class="ok"><b>✅ Успешно!</b>Заказ оформлен. Нажмите «Отправить» в WhatsApp, чтобы он дошёл до магазина.</div>':'Браузер не открыл новое окно.')+` <a href="${esc(url)}" target="_blank" rel="noopener">Открыть WhatsApp ещё раз</a>`;
   $('#rform').hidden=false;try{localStorage.setItem('salem-ordered','1')}catch{}
   showRate();
@@ -683,6 +691,45 @@ $('#pay').onclick=()=>{
 };
 $('#order').onsubmit=e=>{e.preventDefault();sendOrder()};
 
+
+// ГОЛОСОВОЕ К ЗАКАЗУ: запись → Supabase Storage (bucket voice) → ссылка в WhatsApp
+const SB='https://lgowqltbpqbvugixxjbh.supabase.co',SBKEY='sb_publishable_vZx-Gl7YhWZFtmoCA9uMqw_jsuyrR7G';
+let voiceUrl='',vrBlob=null,vrRec=null,vrBusy=false,vrTimer=0;
+const vrSay=m=>$('#vrinfo').textContent=m;
+function vrClear(){
+ voiceUrl='';vrBlob=null;const p=$('#vrplay');if(p.src)URL.revokeObjectURL(p.src);p.removeAttribute('src');p.hidden=true;
+ $('#vrdel').hidden=$('#vrretry').hidden=true;$('#vrbtn').hidden=false;$('#vrbtn').textContent='🎤 Записать голосовое к заказу';vrSay('');
+}
+async function vrUpload(){
+ const blob=vrBlob,type=blob.type.split(';')[0]||'audio/webm',ext=type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm';
+ const name=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)+'.'+ext;
+ $('#vrretry').hidden=true;vrSay('Загружаем…');
+ try{
+  const r=await fetch(`${SB}/storage/v1/object/voice/${name}`,{method:'POST',headers:{apikey:SBKEY,'Content-Type':type},body:blob});
+  if(!r.ok)throw 0;
+  if(vrBlob!==blob)return;
+  voiceUrl=`${SB}/storage/v1/object/public/voice/${name}`;vrSay('Голосовое прикрепится к заказу.');
+ }catch{if(vrBlob!==blob)return;vrSay('Не удалось загрузить. Проверьте интернет.');$('#vrretry').hidden=false}
+}
+$('#vrbtn').onclick=async()=>{
+ if(vrRec){vrRec.stop();return}
+ if(vrBusy)return;
+ if(!window.MediaRecorder||!navigator.mediaDevices){vrSay('Этот браузер не записывает звук. Откройте сайт в Chrome или Safari.');return}
+ vrBusy=true;
+ try{
+  const s=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[],r=new MediaRecorder(s,{audioBitsPerSecond:32000});
+  r.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  r.onstop=()=>{
+   clearTimeout(vrTimer);vrRec=null;s.getTracks().forEach(x=>x.stop());
+   vrBlob=new Blob(parts,{type:r.mimeType});
+   $('#vrplay').src=URL.createObjectURL(vrBlob);$('#vrplay').hidden=false;$('#vrdel').hidden=false;$('#vrbtn').hidden=true;vrUpload();
+  };
+  r.start();vrRec=r;vrTimer=setTimeout(()=>r.state==='recording'&&r.stop(),60000);
+  $('#vrbtn').textContent='⏹ Остановить запись';vrSay('Идёт запись, до 1 минуты.');
+ }catch{vrSay('Нет доступа к микрофону. Разрешите его в настройках браузера.')}
+ vrBusy=false;
+};
+$('#vrretry').onclick=vrUpload;$('#vrdel').onclick=vrClear;
 
 // СЕБЕТТІ САУСАҚПЕН ТАРТУ: төмен — жабу, жоғары — толық ашу
 (()=>{
