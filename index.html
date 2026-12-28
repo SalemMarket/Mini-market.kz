@@ -317,13 +317,6 @@ function sanim(){
 <small id="geoinfo" role="status"></small>
 <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="swapok" style="width:22px;height:22px;flex:none">Если товара нет, можно заменить похожим (иначе позвоните мне)</label>
 <label>Комментарий к заказу<textarea name="comment" rows="3" maxlength="500" placeholder="Необязательно"></textarea></label>
-<div id="vr">
-<button type="button" class="add" id="vrbtn">🎤 Записать голосовое к заказу</button>
-<audio id="vrplay" controls hidden style="width:100%;margin-top:8px"></audio>
-<small id="vrinfo" role="status" style="display:block"></small>
-<button type="button" class="add" id="vrretry" hidden>Загрузить ещё раз</button>
-<button type="button" class="add" id="vrdel" hidden>Удалить запись</button>
-</div>
 <p class="err" role="alert"></p>
 <button class="btn" type="button" id="pay" style="background:#f14635;color:#fff">💳 Оплатить через Kaspi</button>
 <small id="payinfo" role="status"></small>
@@ -333,15 +326,14 @@ function sanim(){
 <textarea name="text" rows="3" placeholder="Ваш отзыв" aria-label="Ваш отзыв" required maxlength="500"></textarea>
 <button class="btn" type="submit">Отправить отзыв</button><p id="rmsg" role="status"></p></form></div></aside>
 <dialog id="voice" aria-labelledby="vt">
-<div class="head"><h2 id="vt">Заказ голосом</h2><button type="button" class="step" id="vclose" aria-label="Закрыть">✕</button></div>
-<button type="button" id="mic" aria-label="Начать или остановить запись">🎤</button>
-<div id="vstatus" role="status"></div>
-<button type="button" class="add" id="vallow">Разрешить микрофон</button>
-<textarea id="vtext" rows="3" aria-label="Распознанный текст" placeholder="Два молока, батон и кило яблок"></textarea>
-<small>Исправьте текст, если нужно. Распознавание речи выполняет сервис вашего браузера.</small>
-<button type="button" class="add" id="vfind">Найти товары</button>
-<div id="vlist" aria-live="polite"></div>
-<button type="button" class="btn" id="vadd" hidden>Добавить в корзину</button>
+<div class="head"><h2 id="vt">Голосовой заказ</h2><button type="button" class="step" id="vclose" aria-label="Закрыть">✕</button></div>
+<button type="button" class="add" id="vrbtn">🎤 Записать голосовое</button>
+<audio id="vrplay" controls hidden style="width:100%"></audio>
+<small id="vrinfo" role="status"></small>
+<button type="button" class="add" id="vrretry" hidden>Загрузить ещё раз</button>
+<button type="button" class="add" id="vrdel" hidden>Удалить запись</button>
+<button type="button" class="btn" id="vrsend" disabled>Отправить в WhatsApp</button>
+<small>Откроется WhatsApp. Нажмите там «Отправить».</small>
 </dialog>
 <div id="toast" role="status"></div>
 <script>
@@ -649,7 +641,7 @@ function sendOrder(){
  if(!Object.keys(cart).length){toast('Корзина пуста');return}
  if(bad.length){el[bad[0][0]].focus();return}
  if(SHOP.min&&!f.self&&(f.address||geoLink)&&subtotal()<SHOP.min){form.querySelector('.err').textContent='Минимальный заказ для доставки: '+money(SHOP.min);return}
- if(vrRec||vrBlob&&!voiceUrl){form.querySelector('.err').textContent='Голосовое ещё не загружено. Остановите запись и дождитесь загрузки или удалите её.';return}
+ if(vrRec||vrBlob&&!voiceUrl){form.querySelector('.err').textContent='Голосовое ещё не загружено. Остановите запись и дождитесь загрузки или удалите её (микрофон у поиска).';return}
  try{localStorage.setItem('salem-last',JSON.stringify(cart))}catch{}
  const url=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(orderText(f))}`;
  const copied=!f.cash&&CONFIG.kaspi&&Object.keys(cart).every(id=>byId[id].p)?copySum():Promise.resolve(false);
@@ -697,8 +689,8 @@ const SB='https://lgowqltbpqbvugixxjbh.supabase.co',SBKEY='sb_publishable_vZx-Gl
 let voiceUrl='',vrBlob=null,vrRec=null,vrBusy=false,vrTimer=0;
 const vrSay=m=>$('#vrinfo').textContent=m;
 function vrClear(){
- voiceUrl='';vrBlob=null;const p=$('#vrplay');if(p.src)URL.revokeObjectURL(p.src);p.removeAttribute('src');p.hidden=true;
- $('#vrdel').hidden=$('#vrretry').hidden=true;$('#vrbtn').hidden=false;$('#vrbtn').textContent='🎤 Записать голосовое к заказу';vrSay('');
+ voiceUrl='';vrBlob=null;$('#vrsend').disabled=true;const p=$('#vrplay');if(p.src)URL.revokeObjectURL(p.src);p.removeAttribute('src');p.hidden=true;
+ $('#vrdel').hidden=$('#vrretry').hidden=true;$('#vrbtn').hidden=false;$('#vrbtn').textContent='🎤 Записать голосовое';vrSay('');
 }
 async function vrUpload(){
  const blob=vrBlob,type=blob.type.split(';')[0]||'audio/webm',ext=type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm';
@@ -708,7 +700,7 @@ async function vrUpload(){
   const r=await fetch(`${SB}/storage/v1/object/voice/${name}`,{method:'POST',headers:{apikey:SBKEY,'Content-Type':type},body:blob});
   if(!r.ok)throw 0;
   if(vrBlob!==blob)return;
-  voiceUrl=`${SB}/storage/v1/object/public/voice/${name}`;vrSay('Голосовое прикрепится к заказу.');
+  voiceUrl=`${SB}/storage/v1/object/public/voice/${name}`;$('#vrsend').disabled=false;vrSay('Готово. Можно отправлять.');
  }catch{if(vrBlob!==blob)return;vrSay('Не удалось загрузить. Проверьте интернет.');$('#vrretry').hidden=false}
 }
 $('#vrbtn').onclick=async()=>{
@@ -728,6 +720,12 @@ $('#vrbtn').onclick=async()=>{
   $('#vrbtn').textContent='⏹ Остановить запись';vrSay('Идёт запись, до 1 минуты.');
  }catch{vrSay('Нет доступа к микрофону. Разрешите его в настройках браузера.')}
  vrBusy=false;
+};
+$('#vrsend').onclick=()=>{
+ if(!voiceUrl)return;
+ const url=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Здравствуйте! Голосовой заказ: '+voiceUrl)}`;
+ const w=window.open(url,'_blank');
+ if(w){w.opener=null;vrClear();$('#voice').close()}else location.href=url;
 };
 $('#vrretry').onclick=vrUpload;$('#vrdel').onclick=vrClear;
 
@@ -807,46 +805,10 @@ function parse(text){
   }
   return{found,unknown};
 }
-const dlg=$('#voice'),vtext=$('#vtext'),say=m=>$('#vstatus').textContent=m;
-let lang='ru-RU',rec=null;
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-function clearList(){$('#vlist').innerHTML='';$('#vadd').hidden=true}
-function show(){
- const{found,unknown}=parse(vtext.value);
- $('#vlist').innerHTML=found.map(f=>{const o=f.ids.map(id=>`<option value="${id}">${esc(byId[id].t)} — ${byId[id].p?money(byId[id].p)+unit(byId[id]):'цена уточняется'}</option>`).join('');return `<div class="vrow">${f.ids.length>1?`<select aria-label="Выберите вариант">${o}</select>`:`<select hidden>${o}</select><span class="vname">${esc(byId[f.ids[0]].t)}</span>`}<input type="checkbox" checked aria-label="Добавить"><input type="number" min="1" max="99" value="${f.qty}" aria-label="Количество"><b></b>${f.rounded?'<small>Количество округлено вверх, проверьте.</small>':''}</div>`}).join('')+(unknown.length?`<p class="err">Не найдено: ${esc(unknown.join(', '))}</p>`:'')+(found.length?'':'<p>Товары не найдены. Исправьте текст и попробуйте снова.</p>');
- $('#vadd').hidden=!found.length;price();
-}
-function price(){document.querySelectorAll('.vrow').forEach(r=>{const g=byId[r.querySelector('select').value],n=Math.min(99,Math.max(1,parseInt(r.querySelector('[type=number]').value)||1));r.querySelector('b').textContent=(g.u?g.u+' · ':'шт · ')+(g.p?money(g.p*n):'цена уточняется')})}
-$('#vlist').oninput=price;$('#vlist').onchange=price;
-function listen(){
- if(rec){rec.stop();return}
- if(!SR){say('Этот браузер не распознаёт речь. Откройте сайт в Chrome или введите список вручную.');return}
- const r=new SR();rec=r;r.lang=lang;r.interimResults=true;
- const before=vtext.value.trim();let failed=false;
- r.onstart=()=>{$('#mic').classList.add('rec');say('Слушаю… Разрешите микрофон, если браузер спросит.')};
- r.onresult=e=>{vtext.value=(before?before+', ':'')+[...e.results].map(x=>x[0].transcript).join(' ');clearList()};
- r.onerror=e=>{failed=true;say({'not-allowed':HELP,'no-speech':'Ничего не слышно. Нажмите на микрофон ещё раз.',network:'Нет связи с сервисом распознавания. Проверьте интернет.','language-not-supported':'Браузер не поддерживает этот язык.'}[e.error]||'Не удалось распознать речь. Попробуйте ещё раз.')};
- r.onend=()=>{if(rec!==r)return;rec=null;$('#mic').classList.remove('rec');if(!failed){say('Проверьте текст и товары.');if(vtext.value.trim())show()}};
- try{r.start()}catch{rec=null;say('Не удалось включить микрофон.')}
-}
-function stop(){const r=rec;rec=null;r?.abort();$('#mic').classList.remove('rec')}
-const HELP='Микрофон запрещён. Нажмите значок слева от адреса сайта → «Разрешения» → «Микрофон» → «Разрешить», затем обновите страницу.';
-async function checkMic(){try{const p=await navigator.permissions.query({name:'microphone'});const upd=()=>{$('#vallow').hidden=p.state==='granted';if(p.state==='denied')say(HELP)};p.onchange=upd;upd()}catch{}}
-$('#vallow').onclick=async()=>{
- stop();
- try{const m=await navigator.mediaDevices.getUserMedia({audio:true});m.getTracks().forEach(t=>t.stop());$('#vallow').hidden=true;listen()}
- catch(e){say(e.name==='NotAllowedError'?HELP:'Микрофон недоступен. Откройте сайт по https в Chrome.')}
-};
-$('#vopen').addEventListener('click',checkMic);
-$('#vopen').onclick=()=>{vtext.value='';clearList();say('Нажмите на микрофон и назовите продукты');dlg.showModal();listen()};
-$('#mic').onclick=listen;$('#vclose').onclick=()=>dlg.close();dlg.onclose=stop;
-vtext.oninput=clearList;$('#vfind').onclick=show;
-document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{stop();lang=b.dataset.lang;document.querySelectorAll('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',x===b));say('Нажмите на микрофон и говорите')});
-$('#vadd').onclick=()=>{
- let k=0;document.querySelectorAll('.vrow').forEach(r=>{if(!r.querySelector('[type=checkbox]').checked)return;change(r.querySelector('select').value,Math.min(99,Math.max(1,parseInt(r.querySelector('[type=number]').value)||1)));k++});
- if(!k){say('Отметьте хотя бы один товар');return}
- dlg.close();toggle(true);
-};
+const dlg=$('#voice');
+$('#vopen').onclick=()=>dlg.showModal();
+$('#vclose').onclick=()=>dlg.close();
+dlg.onclose=()=>{if(vrRec)vrRec.stop();$('#vrplay').pause()};
 paint();
 
 // ИЗМЕНЕНИЯ ИЗ АДМИН-ПАНЕЛИ (Supabase). Если база недоступна, остаётся каталог из файла
