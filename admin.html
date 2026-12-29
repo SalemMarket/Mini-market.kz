@@ -53,6 +53,14 @@ dialog #err{color:#d71920;margin:6px 0}
  <button type="button" class="alt" id="cancel">Отмена</button>
 </form></dialog>
 <dialog id="catbox"><strong id="cattitle"></strong><div id="catlist"></div><button type="button" class="alt" id="catcancel">Отмена</button></dialog>
+<dialog id="pbox"><form id="pform">
+ <strong id="pname"></strong>
+ <label id="ptitlebox" hidden>Название<input id="ptitle"></label>
+ <label>Новая цена, ₸<input id="pprice" type="number" inputmode="numeric" min="0" step="1" required></label>
+ <button type="button" class="alt" id="prename">✏️ Изменить название</button>
+ <button>Сохранить</button>
+ <button type="button" class="alt" id="pcancel">Отмена</button>
+</form></dialog>
 <input id="quick" type="file" accept="image/*" hidden>
 <div id="msg"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -255,13 +263,22 @@ async function saveRow(id,patch,done){
   changed.set(id,data[0]);render();toast(done);
  }catch(x){toast('Ошибка: '+x.message)}
 }
+let priceId=null;
 function editPrice(id){
- const g=get(id),v=prompt('Новая цена, ₸\n'+g.title,g.price);
- if(v===null)return;
- const n=v.replace(/\s/g,'');
- if(!/^\d+$/.test(n)){toast('Введите целое число');return}
- saveRow(id,{price:+n},'Цена сохранена');
+ const g=get(id);priceId=id;
+ $('#pname').textContent=g.title;$('#pprice').value=g.price;$('#ptitle').value=g.title;
+ $('#ptitlebox').hidden=true;$('#prename').hidden=false;
+ $('#pbox').showModal();
 }
+$('#prename').onclick=()=>{$('#ptitlebox').hidden=false;$('#prename').hidden=true;$('#ptitle').focus()};
+$('#pcancel').onclick=()=>$('#pbox').close();
+$('#pform').onsubmit=e=>{
+ e.preventDefault();
+ const title=$('#ptitle').value.trim(),price=+$('#pprice').value;
+ if(!title){toast('Введите название');return}
+ $('#pbox').close();
+ saveRow(priceId,{title,price},'Сохранено');
+};
 // каталог прямо из списка: нажали на название — сразу сохранилось
 let moveId=null;
 let moveCat=null;
