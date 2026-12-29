@@ -326,14 +326,31 @@ function sanim(){
 <button class="btn" type="submit">Отправить отзыв</button><p id="rmsg" role="status"></p></form></div></aside>
 <dialog id="voice" aria-labelledby="vt">
 <div class="head"><h2 id="vt">Голосовой заказ</h2><button type="button" class="step" id="vclose" aria-label="Закрыть">✕</button></div>
+<p class="vhint">Назовите товары и количество. Например: «два молока, хлеб, кило картошки».</p>
+<form id="vwho" onsubmit="return false">
+<input name="vname" placeholder="Имя" aria-label="Имя" autocomplete="name" maxlength="40">
+<input name="vphone" type="tel" placeholder="Телефон" aria-label="Телефон" autocomplete="tel" maxlength="20">
+<select name="vget" aria-label="Получение"><option value="door">Доставка</option><option value="self">Самовывоз</option></select>
+<input name="vaddr" placeholder="Адрес: улица, дом, подъезд, этаж, кв." aria-label="Адрес" maxlength="120">
+<button type="button" class="add" id="vgeo">📍 Моё местоположение</button>
+<small id="vgeoinfo" role="status"></small>
+<select name="vpay" aria-label="Оплата"><option value="Kaspi">Kaspi</option><option value="наличные">Наличные</option></select>
+</form>
+<p class="err" id="verr" role="alert"></p>
 <button type="button" class="add" id="vrbtn">🎤 Записать голосовое</button>
+<div id="vlive" hidden><span class="vdot"></span><output id="vtime">0:00 из 1:00</output><span class="vlevel"><i id="vlvl"></i></span></div>
 <audio id="vrplay" controls hidden style="width:100%"></audio>
 <small id="vrinfo" role="status"></small>
 <button type="button" class="add" id="vrretry" hidden>Загрузить ещё раз</button>
 <button type="button" class="add" id="vrdel" hidden>Удалить запись</button>
 <button type="button" class="btn" id="vrsend" disabled>Отправить в WhatsApp</button>
+<button type="button" class="add" id="vlast" hidden></button>
 <small>Откроется WhatsApp. Нажмите там «Отправить».</small>
 </dialog>
+<style>#voice>*{flex:none;min-width:0}#voice [hidden]{display:none!important}.vhint{font-weight:600;color:var(--mute)}
+#vwho{display:grid;gap:8px}#vwho input,#vwho select{width:100%;font-size:16px}
+#vlive{display:flex;align-items:center;gap:10px;font-weight:800}.vdot{width:10px;height:10px;border-radius:50%;background:var(--red);animation:vblink 1s infinite}@keyframes vblink{50%{opacity:.25}}
+.vlevel{flex:1;height:8px;border-radius:9px;background:var(--line);overflow:hidden}#vlvl{display:block;height:100%;width:0;background:var(--red)}</style>
 <div id="toast" role="status"></div><dialog id="receipt" aria-label="Чек заказа"></dialog>
 <script>
 // НАСТРОЙКИ: номер WhatsApp магазина — только цифры, с кодом страны
@@ -712,21 +729,67 @@ $('#vrbtn').onclick=async()=>{
   const s=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[],r=new MediaRecorder(s,{audioBitsPerSecond:32000});
   r.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
   r.onstop=()=>{
-   clearTimeout(vrTimer);vrRec=null;s.getTracks().forEach(x=>x.stop());
+   vMeterStop();clearTimeout(vrTimer);vrRec=null;s.getTracks().forEach(x=>x.stop());
    vrBlob=new Blob(parts,{type:r.mimeType});
    $('#vrplay').src=URL.createObjectURL(vrBlob);$('#vrplay').hidden=false;$('#vrdel').hidden=false;$('#vrbtn').hidden=true;vrUpload();
   };
-  r.start();vrRec=r;vrTimer=setTimeout(()=>r.state==='recording'&&r.stop(),60000);
+  r.start();vrRec=r;vMeter(s);vrTimer=setTimeout(()=>r.state==='recording'&&r.stop(),60000);
   $('#vrbtn').textContent='⏹ Остановить запись';vrSay('Идёт запись, до 1 минуты.');
  }catch{vrSay('Нет доступа к микрофону. Разрешите его в настройках браузера.')}
  vrBusy=false;
 };
-$('#vrsend').onclick=()=>{
- if(!voiceUrl)return;
- const url=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Здравствуйте! Голосовой заказ: '+voiceUrl)}`;
- const w=window.open(url,'_blank');
- if(w){w.opener=null;vrClear();$('#voice').close()}else location.href=url;
+// данные покупателя запоминаются на этом устройстве
+const VWHO='salem-voice-who',VLAST='salem-voice-last',vf=$('#vwho').elements;
+const vRead=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const vWrite=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const vAddrShow=()=>{const self=vf.vget.value==='self';vf.vaddr.hidden=$('#vgeo').hidden=$('#vgeoinfo').hidden=self};
+$('#vgeo').onclick=()=>{
+ const info=$('#vgeoinfo'),btn=$('#vgeo'),fail=why=>{btn.disabled=false;info.textContent=why+' Напишите адрес вручную.'};
+ if(!window.isSecureContext||!navigator.geolocation){fail('Геолокация здесь не работает.');return}
+ btn.disabled=true;info.textContent='Ищем ваш дом…';
+ navigator.geolocation.getCurrentPosition(p=>{
+  btn.disabled=false;geoLink=`https://2gis.kz/geo/${p.coords.longitude.toFixed(6)},${p.coords.latitude.toFixed(6)}`;
+  $('#verr').textContent='';
+  info.innerHTML=`✅ Готово, курьер увидит ваш дом на карте. Напишите подъезд и квартиру. <a href="${geoLink}" target="_blank" rel="noopener">Посмотреть на карте</a>`;
+ },e=>fail(e.code===1?'Доступ к геолокации запрещён.':e.code===3?'Слишком долго, включите GPS.':'Не удалось определить место.'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 };
+function vFill(){
+ const w=vRead(VWHO)||{},o=$('#order').elements,from={vname:o.name,vphone:o.phone,vaddr:o.address};
+ for(const k of['vname','vphone','vget','vaddr','vpay'])if(w[k])vf[k].value=w[k];else if(from[k]?.value)vf[k].value=from[k].value;
+ vAddrShow();
+ const l=vRead(VLAST);$('#vlast').hidden=!l;
+ if(l)$('#vlast').textContent='🔁 Повторить голосовой заказ от '+new Date(l.at).toLocaleDateString('ru-RU');
+}
+$('#vwho').oninput=()=>{vAddrShow();$('#verr').textContent='';vWrite(VWHO,Object.fromEntries(['vname','vphone','vget','vaddr','vpay'].map(k=>[k,vf[k].value.trim()])))};
+function vSendLink(link,done){
+ const name=vf.vname.value.trim(),phone=vf.vphone.value.trim(),self=vf.vget.value==='self',addr=vf.vaddr.value.trim(),digits=phone.replace(/\D/g,'').length;
+ const bad=[];
+ if(name.length<2)bad.push(['vname','Укажите имя']);
+ if(!/^[+\d\s()-]+$/.test(phone)||digits<10||digits>15)bad.push(['vphone','Укажите телефон, не менее 10 цифр']);
+ if(!self&&addr.length<5&&!geoLink)bad.push(['vaddr','Укажите адрес']);
+ $('#verr').textContent=bad.map(x=>x[1]).join('. ');
+ if(bad.length){vf[bad[0][0]].focus();return}
+ const text=['🎤 ГОЛОСОВОЙ ЗАКАЗ — СӘЛЕМ','',`👤 Имя: ${name}`,`📞 Телефон: ${phone}`,`💰 Оплата: ${vf.vpay.value}`,`📍 ${self?'Самовывоз из магазина':'Адрес: '+(addr||'по геоточке')}`,...(!self&&geoLink?[`🗺 2ГИС: ${geoLink}`]:[]),'',`▶️ Запись: ${link}`].join('\n');
+ const url=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text)}`;
+ const w=window.open(url,'_blank');
+ done();
+ if(w){w.opener=null;$('#voice').close()}else location.href=url;
+}
+$('#vrsend').onclick=()=>{const link=voiceUrl;if(link)vSendLink(link,()=>{vWrite(VLAST,{url:link,at:Date.now()});vrClear()})};
+$('#vlast').onclick=()=>{const l=vRead(VLAST);if(l)vSendLink(l.url,()=>{})};
+
+let vTick=0,vCtx=null,vRaf=0;
+function vMeter(stream){
+ const t0=Date.now(),show=()=>{const n=Math.min(60,Math.floor((Date.now()-t0)/1000));$('#vtime').textContent=(n===60?'1:00':'0:'+String(n).padStart(2,'0'))+' из 1:00'};
+ $('#vlive').hidden=false;$('#vlvl').style.width='0';show();vTick=setInterval(show,250);
+ try{
+  vCtx=new(window.AudioContext||window.webkitAudioContext)();vCtx.resume();
+  const an=vCtx.createAnalyser();an.fftSize=256;vCtx.createMediaStreamSource(stream).connect(an);
+  const d=new Uint8Array(an.fftSize),draw=()=>{an.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));$('#vlvl').style.width=Math.min(100,m*1.6)+'%';vRaf=requestAnimationFrame(draw)};
+  draw();
+ }catch{}
+}
+function vMeterStop(){clearInterval(vTick);cancelAnimationFrame(vRaf);if(vCtx)vCtx.close().catch(()=>{});vCtx=null;$('#vlive').hidden=true}
 $('#vrretry').onclick=vrUpload;$('#vrdel').onclick=vrClear;
 
 // СЕБЕТТІ САУСАҚПЕН ТАРТУ: төмен — жабу, жоғары — толық ашу
@@ -806,7 +869,7 @@ function parse(text){
   return{found,unknown};
 }
 const dlg=$('#voice');
-$('#vopen').onclick=()=>dlg.showModal();
+$('#vopen').onclick=()=>{vFill();dlg.showModal()};
 $('#vclose').onclick=()=>dlg.close();
 dlg.onclose=()=>{if(vrRec)vrRec.stop();$('#vrplay').pause()};
 paint();
