@@ -18,7 +18,7 @@ dialog #err{color:#d71920;margin:6px 0}
 .bar{display:flex;gap:6px;overflow-x:auto;padding:4px 0}.bar button{width:auto;flex:none;margin:0;padding:8px 12px;background:#e8e8e8;color:#222;font-size:14px}.bar button.on{background:#d71920;color:#fff}
 .it button.copy{display:inline-block;margin-right:6px!important;width:auto;margin:8px 0 0;padding:6px 10px;font-size:13px;background:#e8e8e8;color:#222}
 .it{overflow:hidden}.it img.ph{float:left;width:64px;height:64px;object-fit:contain;margin-right:10px;border-radius:8px;background:#fff}#prev{display:block;max-width:100%;max-height:180px;margin:8px auto 0}#prev[hidden]{display:none}
-.acts{clear:both;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:8px}.it .acts button.copy{width:100%;margin:0!important}
+.acts{clear:both;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:8px}.it .acts button.copy{width:100%;margin:0!important}.it .acts button.wide{grid-column:1/-1}#catbox{max-height:85vh;overflow:auto}#catlist button{background:#e8e8e8;color:#222;text-align:left}#catlist button.on{background:#d71920;color:#fff}
 </style></head><body>
 <header><strong>Сәлем · Админ</strong><button id="out" hidden>Выйти</button></header>
 <main>
@@ -51,13 +51,14 @@ dialog #err{color:#d71920;margin:6px 0}
  <button type="button" class="alt" id="del"></button>
  <button type="button" class="alt" id="cancel">Отмена</button>
 </form></dialog>
+<dialog id="catbox"><strong id="cattitle"></strong><div id="catlist"></div><button type="button" class="alt" id="catcancel">Отмена</button></dialog>
 <input id="quick" type="file" accept="image/*" hidden>
 <div id="msg"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=s=>document.querySelector(s),f=$('#edit');
 const db=supabase.createClient('https://lgowqltbpqbvugixxjbh.supabase.co','sb_publishable_vZx-Gl7YhWZFtmoCA9uMqw_jsuyrR7G');
-const cats=["Овощи и фрукты","Молочные продукты","Мясо и птица","Хлеб и выпечка","Бакалея","Напитки","Сладости","Замороженные продукты","Хозтовары и бытовая химия","Яйца, соусы и консервы","Красота и гигиена","Для детей и животных","Другое","Алкоголь 21+"];
+const cats=["Овощи и фрукты","Молочные продукты","Мясо и птица","Хлеб и выпечка","Бакалея","Напитки","Сладости","Замороженные продукты","Хозтовары и бытовая химия","Яйца, соусы и консервы","Красота и гигиена","Для детей и животных","Другое","Алкоголь 21+","Чипсы, сухарики и семечки"];
 f.elements.cat.innerHTML=cats.map((c,i)=>`<option value="${i}">${c}</option>`).join('');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 // Разделы и правила те же, что на сайте (index.html). Меняете там — поменяйте и здесь.
@@ -94,7 +95,10 @@ const RULES=[
 [9,'Соусы и приправы к столу','🍅',/кетчуп|майонез|соус|горчиц|аджик|томатн\S* паст|заправка|уксус|хрен стол/],
 [9,'Консервы и соленья','🥫',/консерв|тушен|тушён|сайра|сардин|шпрот|тунец|горбуша|килька|горошек|кукуруза (конс|слад)|оливк|маслин|марин|солен\S* (огур|помид|капуст)|квашен|паштет|ж\/б.{0,6}фасол|икра кабач/],
 [4,'Лапша и пюре быстрого приготовления','🍜',/доширак|роллтон|рамен|ramyun|ramen|биг ?ланч|big ?bon|биг ?бон|лапша (б\/п|быстр)|ласточка|пюре.{0,20}(доширак|роллтон|картоф)|картоф\S* пюре|суп омега/],
-[4,'Чипсы, сухарики и семечки','🥔',/чипс|chips|lays|лейс|сухарик|кириешк|гренк|семеч|семк|попкорн|popcorn|арахис|фисташ|кешью|снек|хрустим|flint|флинт/],
+[14,'Чипсы','🥔',/чипс|chips|lays|лейс|flint|флинт/],
+[14,'Сухарики','🍞',/сухарик|кириешк|гренк|хрустим/],
+[14,'Семечки','🌻',/семеч|семк/],
+[14,'Орехи и снеки','🥜',/попкорн|popcorn|арахис|фисташ|кешью|снек/],
 [5,'Энергетики','⚡',/флеш|энергет|energy|gorilla|горилла|red ?bull|ред ?бул|флеш|flash|ред ?бул|burn |flash up|adrenaline/],
 [5,'Вода','💧',/^вода|вода (пить|минер|негаз|газ)|минерал|tassay|тассай|боржоми|сарыагаш|bonaqua|асем.?ай|(^| )asu /],
 [5,'Чай, кофе, какао','☕',/чай(?!ный гриб)|кофе|какао|nescafe|нескафе|jacobs|maccoffee|капучино|greenfield|ahmad|ахмад|пиала голд/],
@@ -128,12 +132,15 @@ const low=g=>g.title.toLowerCase().replace(/ё/g,'е');
 // категория, в которой товар виден на сайте
 function catOf(id){
  const g=get(id),o=base.get(id);
- if(g.cat===ALC||(o&&o.cat!==g.cat))return g.cat;
+ if(g.sec!=null||(o&&o.cat!==g.cat))return g.cat; // выбрано вручную
+ if(Object.hasOwn(FIX,id))return FIX[id];
+ if(g.cat===ALC)return g.cat;
  const r=RULES.find(r=>r[3].test(low(g)));
  return r?r[0]:g.cat===0?12:g.cat;
 }
 function secOf(id,c){
  const g=get(id);
+ const m=g.sec?secNames(c).indexOf(g.sec):-1;if(m>=0)return m;
  if(c===ALC)return subOf({s:low(g),p:g.price});
  const list=RULES.filter(r=>r[0]===c),i=list.findIndex(r=>r[3].test(low(g)));
  return i<0?list.length:i;
@@ -158,11 +165,12 @@ async function copy(text){
  catch{const a=document.createElement('textarea');a.value=text;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();if(!ok){toast('Не удалось скопировать');return}}
  toast('Скопировано: '+text);
 }
-let base=new Map(),changed=new Map(),cur=null,t;
+let FIX={},base=new Map(),changed=new Map(),cur=null,t;
 function toast(m){$('#msg').textContent=m;$('#msg').style.display='block';clearTimeout(t);t=setTimeout(()=>$('#msg').style.display='none',4000)}
 async function load(){
  $('#list').textContent='Загрузка…';
  const html=await (await fetch('index.html',{cache:'no-store'})).text();
+ FIX=JSON.parse(html.match(/const FIX=(\{[^}]*\});/)[1]);
  const a=html.indexOf('const goods=')+12,b=html.indexOf('.map(([id,t,p,c,u])');
  base=new Map(JSON.parse(html.slice(a,b)).map(([id,title,price,cat,unit])=>[id,{id,title,price,cat,unit,image:null,hidden:false}]));
  changed=new Map();
@@ -177,7 +185,7 @@ let limit=100;
 function render(){
  const w=$('#q').value.trim().toLowerCase().replace(/ё/g,'е').split(/\s+/).filter(Boolean);
  const ids=[...new Set([...changed.keys(),...base.keys()])].filter(id=>{const g=get(id),s=g.title.toLowerCase().replace(/ё/g,'е');if(cat>=0){const c=catOf(id);if(c!==cat||(sub>=0&&secOf(id,c)!==sub))return false}return w.every(x=>s.includes(x))});
- $('#list').innerHTML=`<p>Найдено: ${ids.length}</p>`+ids.slice(0,limit).map(id=>{const g=get(id);return `<div class="it${g.hidden?' off':''}" data-id="${esc(id)}"><img class="ph" src="${esc(photo(id))}" alt="" loading="lazy" onerror="this.remove()"><b>${g.price} ₸</b>${esc(g.title)}${g.hidden?' · скрыт':''}<div class="acts"><button type="button" class="copy" data-copy="${esc(id)}">📋 Копировать</button><button type="button" class="copy" data-price="${esc(id)}">✏️ Изменить цену</button><button type="button" class="copy" data-photo="${esc(id)}">📷 ${get(id).image?'Заменить фото':'Добавить фото'}</button><button type="button" class="copy" data-remove="${esc(id)}">${g.hidden?'↩️ Вернуть':'🗑 Удалить'}</button></div></div>`}).join('');
+ $('#list').innerHTML=`<p>Найдено: ${ids.length}</p>`+ids.slice(0,limit).map(id=>{const g=get(id);return `<div class="it${g.hidden?' off':''}" data-id="${esc(id)}"><img class="ph" src="${esc(photo(id))}" alt="" loading="lazy" onerror="this.remove()"><b>${g.price} ₸</b>${esc(g.title)}${g.hidden?' · скрыт':''}<div class="acts"><button type="button" class="copy" data-copy="${esc(id)}">📋 Копировать</button><button type="button" class="copy" data-price="${esc(id)}">✏️ Изменить цену</button><button type="button" class="copy" data-photo="${esc(id)}">📷 ${get(id).image?'Заменить фото':'Добавить фото'}</button><button type="button" class="copy" data-remove="${esc(id)}">${g.hidden?'↩️ Вернуть':'🗑 Удалить'}</button><button type="button" class="copy wide" data-move="${esc(id)}">🗂 Изменить каталог и раздел</button></div></div>`}).join('');
  $('#more').hidden=ids.length<=limit;
 }
 $('#more').onclick=()=>{limit+=100;render()};
@@ -205,6 +213,7 @@ f.onsubmit=async ev=>{
  ev.preventDefault();const e=f.elements,id=cur||'new-'+Date.now();$('#save').disabled=true;$('#err').textContent='Сохраняю…';
  try{
   const row={id,title:e.title.value.trim(),price:+e.price.value,cat:+e.cat.value,unit:e.unit.value,hidden:e.hidden.checked,image:(cur&&get(cur).image)||null};
+  if(cur&&row.cat!==catOf(cur))row.sec='';
   if(e.photo.files[0])row.image=await upload(e.photo.files[0],id);
   const{data,error}=await db.from('products').upsert(row).select();
   if(error)throw error;if(!data.length)throw new Error('нет прав на изменение');
@@ -251,6 +260,33 @@ function editPrice(id){
  if(!/^\d+$/.test(n)){toast('Введите целое число');return}
  saveRow(id,{price:+n},'Цена сохранена');
 }
+// каталог прямо из списка: нажали на название — сразу сохранилось
+let moveId=null;
+let moveCat=null;
+const option=(attr,i,name,on)=>`<button type="button" data-${attr}="${i}" class="${on?'on':''}">${name}</button>`;
+function editCat(id){
+ moveId=id;moveCat=null;const now=catOf(id);
+ $('#cattitle').textContent=get(id).title+': выберите каталог';
+ $('#catlist').innerHTML=cats.map((c,i)=>option('to',i,c,i===now)).join('');
+ $('#catbox').showModal();
+}
+async function move(cat,sec){
+ const id=moveId;$('#catbox').close();
+ if(catOf(id)===ALC&&cat!==ALC&&!confirm('Товар выйдет из «Алкоголь 21+»: не будет проверки возраста и самовывоза. Переместить?'))return;
+ await saveRow(id,{cat,sec},sec?'Перемещено: '+cats[cat]+' → '+sec:'Перемещено: '+cats[cat]);
+}
+$('#catlist').onclick=async e=>{
+ const d=e.target.closest('button')?.dataset;if(!d)return;
+ if(d.to!==undefined){
+  moveCat=+d.to;const names=secNames(moveCat);
+  if(!names.length)return move(moveCat,'');
+  const now=catOf(moveId)===moveCat?secOf(moveId,moveCat):-1;
+  $('#cattitle').textContent=cats[moveCat]+': выберите раздел';
+  $('#catlist').innerHTML=names.map((n,i)=>option('sec',i,n,i===now)).join('');
+  $('#catbox').scrollTop=0;
+ }else if(d.sec!==undefined)move(moveCat,secNames(moveCat)[+d.sec]);
+};
+$('#catcancel').onclick=()=>$('#catbox').close();
 async function removeItem(id){
  const g=get(id);
  if(g.hidden){saveRow(id,{hidden:false},'Товар снова на сайте');return}
@@ -260,7 +296,7 @@ async function removeItem(id){
  if(error||!data.length){toast('Ошибка: '+(error?.message||'нет прав'));return}
  changed.delete(id);render();toast('Удалено');
 }
-$('#list').onclick=e=>{const pr=e.target.closest('[data-price]');if(pr){editPrice(pr.dataset.price);return}const rm=e.target.closest('[data-remove]');if(rm){removeItem(rm.dataset.remove);return}const p=e.target.closest('[data-photo]');if(p){photoId=p.dataset.photo;$('#quick').value='';$('#quick').click();return}const c=e.target.closest('[data-copy]');if(c){copy(get(c.dataset.copy).title);return}const d=e.target.closest('[data-id]');if(d)open(d.dataset.id)};
+$('#list').onclick=e=>{const pr=e.target.closest('[data-price]');if(pr){editPrice(pr.dataset.price);return}const rm=e.target.closest('[data-remove]');if(rm){removeItem(rm.dataset.remove);return}const p=e.target.closest('[data-photo]');if(p){photoId=p.dataset.photo;$('#quick').value='';$('#quick').click();return}const mv=e.target.closest('[data-move]');if(mv){editCat(mv.dataset.move);return}const c=e.target.closest('[data-copy]');if(c){copy(get(c.dataset.copy).title);return}const d=e.target.closest('[data-id]');if(d)open(d.dataset.id)};
 async function show(session){
  $('#login').hidden=!!session;$('#panel').hidden=$('#out').hidden=!session;
  if(session)loadReviews();
