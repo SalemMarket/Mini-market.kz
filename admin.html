@@ -21,6 +21,7 @@ dialog #err{color:#d71920;margin:6px 0}
 .acts{clear:both;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:8px}.it .acts button.copy{width:100%;margin:0!important}.it .acts button.wide{grid-column:1/-1}#catbox{max-height:85vh;overflow:auto}#catlist button{background:#e8e8e8;color:#222;text-align:left}#catlist button.on{background:#d71920;color:#fff}
 #up{position:fixed;right:12px;bottom:12px;width:auto;margin:0;border-radius:999px;box-shadow:0 2px 8px #0005;z-index:8}#up[hidden]{display:none}main{padding-bottom:80px}
 .bc{font-size:13px;color:#666;margin-top:4px;overflow-wrap:anywhere;user-select:all}
+#find{position:fixed;left:12px;right:12px;bottom:12px;max-width:616px;margin:auto;display:flex;gap:6px;background:#fff;border-radius:999px;padding:4px 6px;box-shadow:0 2px 12px #0004;z-index:8}#find input{flex:1;min-width:0;border:0;margin:0;outline:0}#find button{width:auto;flex:none;margin:0;background:none;color:#222;padding:8px}#up,#msg{bottom:80px}main{padding-bottom:140px}
 </style></head><body>
 <header><strong>Сәлем · Админ</strong><button id="out" hidden>Выйти</button></header>
 <main>
@@ -32,7 +33,7 @@ dialog #err{color:#d71920;margin:6px 0}
 <section id="panel" hidden>
  <details id="rbox"><summary id="rsum" style="padding:12px 0;font-weight:700;cursor:pointer">Отзывы</summary><div id="rlist"></div></details>
  <button id="new">+ Добавить товар</button>
- <input id="q" type="search" placeholder="Поиск по названию">
+ <div id="find"><input id="q" type="search" placeholder="Поиск по товару и штрихкоду" autocomplete="off"><button type="button" id="scanbtn" aria-label="Сканировать штрихкод"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 8v8M10 8v8M14 8v8M17 8v8"/></svg></button></div>
  <div id="cats" class="bar"></div>
  <div id="subs" class="bar"></div>
  <button type="button" id="purge" hidden></button>
@@ -65,6 +66,7 @@ dialog #err{color:#d71920;margin:6px 0}
 </form></dialog>
 <input id="quick" type="file" accept="image/*" hidden>
 <button type="button" id="up" hidden>← Назад</button>
+<dialog id="scan"><strong>Наведите камеру на штрихкод</strong><div id="reader"></div><button type="button" class="alt" id="scancancel">Отмена</button></dialog>
 <div id="msg"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -180,7 +182,8 @@ async function copy(text){
 // штрихкод = ID товара; для добавленных из админки ищем по названию в barcodes.json
 let CODES={};
 const codeKey=s=>s.toLowerCase().replace(/ё/g,'е').trim().replace(/\s+/g,' ');
-const codeLine=(id,t)=>{if(/^\d+$/.test(id))return `<div class="bc">Штрихкод: ${id}</div>`;const k=codeKey(t),c=Object.hasOwn(CODES,k)?CODES[k]:null;return `<div class="bc">Штрихкод: ${!c?'не найден':c.length>3?`${c.length} вариантов с таким названием, проверьте по упаковке: ${esc(c.join(', '))}`:esc(c.join(', '))}</div>`};
+const codesOf=(id,t)=>{if(/^\d+$/.test(id))return [id];const k=codeKey(t);return Object.hasOwn(CODES,k)?CODES[k]:[]};
+const codeLine=(id,t)=>{const c=codesOf(id,t);return `<div class="bc">Штрихкод: ${!c.length?'не найден':c.length>3?`${c.length} вариантов с таким названием, проверьте по упаковке: ${esc(c.join(', '))}`:esc(c.join(', '))}</div>`};
 fetch('barcodes.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{CODES=d;if(base.size)render()}).catch(()=>toast('Не загрузился файл barcodes.json'));
 let FIX={},base=new Map(),changed=new Map(),cur=null,t;
 function toast(m){$('#msg').textContent=m;$('#msg').style.display='block';clearTimeout(t);t=setTimeout(()=>$('#msg').style.display='none',4000)}
@@ -201,7 +204,7 @@ const get=id=>changed.get(id)||base.get(id);
 let limit=100;
 function render(){
  const w=$('#q').value.trim().toLowerCase().replace(/ё/g,'е').split(/\s+/).filter(Boolean);
- const ids=[...new Set([...changed.keys(),...base.keys()])].filter(id=>{const g=get(id);if(g.sec===GONE)return false;const s=g.title.toLowerCase().replace(/ё/g,'е');if(cat>=0){const c=catOf(id);if(c!==cat||(sub>=0&&secOf(id,c)!==sub))return false}return w.every(x=>s.includes(x))});
+ const ids=[...new Set([...changed.keys(),...base.keys()])].filter(id=>{const g=get(id);if(g.sec===GONE)return false;const s=g.title.toLowerCase().replace(/ё/g,'е');if(cat>=0){const c=catOf(id);if(c!==cat||(sub>=0&&secOf(id,c)!==sub))return false}return w.every(x=>s.includes(x))||(w.length===1&&/^\d{4,}$/.test(w[0])&&codesOf(id,g.title).some(c=>c.includes(w[0])))});
  $('#list').innerHTML=`<p>Найдено: ${ids.length}</p>`+ids.slice(0,limit).map(id=>{const g=get(id);return `<div class="it${g.hidden?' off':''}" data-id="${esc(id)}"><img class="ph" src="${esc(photo(id))}" alt="" loading="lazy" onerror="this.remove()"><b>${g.price} ₸</b>${esc(g.title)}${g.hidden?' · скрыт':''}${codeLine(id,g.title)}<div class="acts"><button type="button" class="copy" data-copy="${esc(id)}">📋 Копировать</button><button type="button" class="copy" data-price="${esc(id)}">✏️ Изменить цену</button><button type="button" class="copy" data-photo="${esc(id)}">📷 ${get(id).image?'Заменить фото':'Добавить фото'}</button><button type="button" class="copy" data-remove="${esc(id)}">🗑 Удалить</button>${g.hidden?`<button type="button" class="copy wide" data-show="${esc(id)}">↩️ Вернуть на сайт</button>`:''}<button type="button" class="copy wide" data-move="${esc(id)}">🗂 Изменить каталог и раздел</button></div></div>`}).join('');
  $('#more').hidden=ids.length<=limit;
  const n=oldHidden().length;$('#purge').hidden=!n;$('#purge').textContent=`🗑 Удалить все скрытые навсегда (${n})`;
@@ -250,6 +253,26 @@ $('#cancel').onclick=()=>$('#dlg').close();
 $('#new').onclick=()=>open(null);
 $('#q').oninput=()=>{limit=100;render()};
 $('#cats').onclick=$('#subs').onclick=pick;chips();
+// сканер штрихкода камерой
+let scanner=null;
+const loadScript=src=>new Promise((ok,no)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=()=>{x.remove();no(new Error('нет интернета'))};document.head.append(x)});
+async function stopScan(){const x=scanner;scanner=null;if(x)try{await x.stop()}catch{}}
+function found(code){
+ stopScan();$('#scan').close();
+ $('#q').value=code.replace(/^0+/,'');cat=-1;sub=-1;limit=100;chips();render();scrollTo(0,0);
+}
+$('#scanbtn').onclick=async()=>{
+ $('#scan').showModal();
+ try{
+  if(!window.Html5Qrcode)await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');
+  if(!$('#scan').open||scanner)return;
+  const x=new Html5Qrcode('reader');let done=false;
+  await x.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:140}},code=>{if(done)return;done=true;scanner=x;found(code)});
+  if(done||!$('#scan').open)x.stop().catch(()=>{});else scanner=x;
+ }catch(e){$('#scan').close();toast('Не удалось открыть камеру: '+(e.message||e))}
+};
+$('#scancancel').onclick=()=>$('#scan').close();
+$('#scan').onclose=stopScan;
 // фото прямо из списка: выбрали файл — сразу сохранилось
 let photoId=null;
 $('#quick').onchange=async()=>{
