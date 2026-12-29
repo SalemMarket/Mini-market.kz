@@ -5,7 +5,7 @@
 <title>Админ-панель — Сәлем</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:#f6f6f6;color:#222}
-header{background:#d71920;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+header{position:sticky;top:0;z-index:5;background:#d71920;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
 main{padding:12px;max-width:640px;margin:auto}
 input,select,button{font:inherit;padding:12px;border-radius:10px;border:1px solid #ccc;width:100%;margin:4px 0;background:#fff;color:#222}
 button{background:#d71920;color:#fff;border:0;font-weight:600}button.alt{background:#e8e8e8;color:#222}
@@ -33,6 +33,7 @@ dialog #err{color:#d71920;margin:6px 0}
  <input id="q" type="search" placeholder="Поиск по названию">
  <div id="cats" class="bar"></div>
  <div id="subs" class="bar"></div>
+ <button type="button" id="purge" hidden></button>
  <div id="list"></div>
  <button type="button" class="alt" id="more" hidden>Показать ещё</button>
 </section>
@@ -47,7 +48,7 @@ dialog #err{color:#d71920;margin:6px 0}
  <label><input name="hidden" type="checkbox">Скрыть с сайта (нет в наличии)</label>
  <p id="err"></p>
  <button id="save">Сохранить</button>
- <button type="button" id="remove">🗑 Удалить с сайта</button>
+ <button type="button" id="remove">🗑 Удалить навсегда</button>
  <button type="button" class="alt" id="del"></button>
  <button type="button" class="alt" id="cancel">Отмена</button>
 </form></dialog>
@@ -184,9 +185,10 @@ const get=id=>changed.get(id)||base.get(id);
 let limit=100;
 function render(){
  const w=$('#q').value.trim().toLowerCase().replace(/ё/g,'е').split(/\s+/).filter(Boolean);
- const ids=[...new Set([...changed.keys(),...base.keys()])].filter(id=>{const g=get(id),s=g.title.toLowerCase().replace(/ё/g,'е');if(cat>=0){const c=catOf(id);if(c!==cat||(sub>=0&&secOf(id,c)!==sub))return false}return w.every(x=>s.includes(x))});
- $('#list').innerHTML=`<p>Найдено: ${ids.length}</p>`+ids.slice(0,limit).map(id=>{const g=get(id);return `<div class="it${g.hidden?' off':''}" data-id="${esc(id)}"><img class="ph" src="${esc(photo(id))}" alt="" loading="lazy" onerror="this.remove()"><b>${g.price} ₸</b>${esc(g.title)}${g.hidden?' · скрыт':''}<div class="acts"><button type="button" class="copy" data-copy="${esc(id)}">📋 Копировать</button><button type="button" class="copy" data-price="${esc(id)}">✏️ Изменить цену</button><button type="button" class="copy" data-photo="${esc(id)}">📷 ${get(id).image?'Заменить фото':'Добавить фото'}</button><button type="button" class="copy" data-remove="${esc(id)}">${g.hidden?'↩️ Вернуть':'🗑 Удалить'}</button><button type="button" class="copy wide" data-move="${esc(id)}">🗂 Изменить каталог и раздел</button></div></div>`}).join('');
+ const ids=[...new Set([...changed.keys(),...base.keys()])].filter(id=>{const g=get(id);if(g.sec===GONE)return false;const s=g.title.toLowerCase().replace(/ё/g,'е');if(cat>=0){const c=catOf(id);if(c!==cat||(sub>=0&&secOf(id,c)!==sub))return false}return w.every(x=>s.includes(x))});
+ $('#list').innerHTML=`<p>Найдено: ${ids.length}</p>`+ids.slice(0,limit).map(id=>{const g=get(id);return `<div class="it${g.hidden?' off':''}" data-id="${esc(id)}"><img class="ph" src="${esc(photo(id))}" alt="" loading="lazy" onerror="this.remove()"><b>${g.price} ₸</b>${esc(g.title)}${g.hidden?' · скрыт':''}<div class="acts"><button type="button" class="copy" data-copy="${esc(id)}">📋 Копировать</button><button type="button" class="copy" data-price="${esc(id)}">✏️ Изменить цену</button><button type="button" class="copy" data-photo="${esc(id)}">📷 ${get(id).image?'Заменить фото':'Добавить фото'}</button><button type="button" class="copy" data-remove="${esc(id)}">🗑 Удалить</button>${g.hidden?`<button type="button" class="copy wide" data-show="${esc(id)}">↩️ Вернуть на сайт</button>`:''}<button type="button" class="copy wide" data-move="${esc(id)}">🗂 Изменить каталог и раздел</button></div></div>`}).join('');
  $('#more').hidden=ids.length<=limit;
+ const n=oldHidden().length;$('#purge').hidden=!n;$('#purge').textContent=`🗑 Удалить все скрытые навсегда (${n})`;
 }
 $('#more').onclick=()=>{limit+=100;render()};
 if(window.IntersectionObserver)new IntersectionObserver(es=>{if(es[0].isIntersecting&&!$('#more').hidden)$('#more').click()},{rootMargin:'400px'}).observe($('#more'));
@@ -195,9 +197,9 @@ function open(id){
  f.reset();$('#err').textContent='';
  e.title.value=g.title;e.price.value=g.price;e.cat.value=id?catOf(id):g.cat;e.unit.value=g.unit;e.hidden.checked=g.hidden;
  const v=$('#prev');v.hidden=true;v.onload=()=>v.hidden=false;v.removeAttribute('src');if(id)v.src=photo(id);
- $('#del').hidden=!id||!changed.has(id);
- $('#del').textContent=base.has(id)?'Вернуть как было':'Удалить товар';
- $('#remove').hidden=!id||g.hidden;
+ $('#del').hidden=!id||!changed.has(id)||!base.has(id);
+ $('#del').textContent='Вернуть как было';
+ $('#remove').hidden=!id;
  $('#dlg').showModal();
 }
 async function upload(file,id){
@@ -227,7 +229,7 @@ $('#del').onclick=async()=>{
  if(error||!data.length){$('#err').textContent='Ошибка: '+(error?.message||'нет прав');return}
  changed.delete(cur);$('#dlg').close();render();toast('Готово');
 };
-$('#remove').onclick=()=>{if(confirm('Удалить товар с сайта?')){f.elements.hidden.checked=true;f.requestSubmit()}};
+$('#remove').onclick=async()=>{if(await removeItem(cur))$('#dlg').close()};
 $('#cancel').onclick=()=>$('#dlg').close();
 $('#new').onclick=()=>open(null);
 $('#q').oninput=()=>{limit=100;render()};
@@ -287,16 +289,50 @@ $('#catlist').onclick=async e=>{
  }else if(d.sec!==undefined)move(moveCat,secNames(moveCat)[+d.sec]);
 };
 $('#catcancel').onclick=()=>$('#catbox').close();
+// удаление навсегда. Товары из index.html стереть из файла нельзя,
+// поэтому они остаются в базе с меткой GONE: скрыты на сайте и не видны в админке
+const GONE='__deleted';
 async function removeItem(id){
  const g=get(id);
- if(g.hidden){saveRow(id,{hidden:false},'Товар снова на сайте');return}
- if(!confirm('Удалить товар с сайта?\n'+g.title))return;
- if(base.has(id)){saveRow(id,{hidden:true},'Удалено с сайта');return}
- const{data,error}=await db.from('products').delete().eq('id',id).select();
- if(error||!data.length){toast('Ошибка: '+(error?.message||'нет прав'));return}
- changed.delete(id);render();toast('Удалено');
+ if(!confirm('Удалить навсегда? Вернуть будет нельзя.\n'+g.title))return false;
+ try{
+  if(base.has(id)){
+   const{data,error}=await db.from('products').upsert({id,title:g.title,price:g.price,cat:g.cat,unit:g.unit,hidden:true,image:null,sec:GONE}).select();
+   if(error)throw error;if(!data.length)throw new Error('нет прав на изменение');
+   changed.set(id,data[0]);
+  }else{
+   const{data,error}=await db.from('products').delete().eq('id',id).select();
+   if(error)throw error;if(!data.length)throw new Error('нет прав');
+   changed.delete(id);
+  }
+  render();toast('Удалено навсегда');return true;
+ }catch(x){toast('Ошибка: '+x.message);return false}
 }
-$('#list').onclick=e=>{const pr=e.target.closest('[data-price]');if(pr){editPrice(pr.dataset.price);return}const rm=e.target.closest('[data-remove]');if(rm){removeItem(rm.dataset.remove);return}const p=e.target.closest('[data-photo]');if(p){photoId=p.dataset.photo;$('#quick').value='';$('#quick').click();return}const mv=e.target.closest('[data-move]');if(mv){editCat(mv.dataset.move);return}const c=e.target.closest('[data-copy]');if(c){copy(get(c.dataset.copy).title);return}const d=e.target.closest('[data-id]');if(d)open(d.dataset.id)};
+// разом удаляет навсегда всё, что сейчас скрыто
+const oldHidden=()=>[...changed.values()].filter(g=>g.hidden&&g.sec!==GONE);
+$('#purge').onclick=async()=>{
+ const all=oldHidden();
+ const names=all.slice(0,10).map(g=>g.title).join('\n')+(all.length>10?'\n…':'');
+ if(!confirm(`Удалить навсегда товаров: ${all.length}? Вернуть будет нельзя.\n\n${names}`))return;
+ $('#purge').disabled=true;
+ try{
+  const old=all.filter(g=>base.has(g.id)),own=all.filter(g=>!base.has(g.id));
+  for(let i=0;i<old.length;i+=500){
+   const rows=old.slice(i,i+500).map(g=>({id:g.id,title:g.title,price:g.price,cat:g.cat,unit:g.unit,hidden:true,image:null,sec:GONE}));
+   const{data,error}=await db.from('products').upsert(rows).select();
+   if(error)throw error;if(!data.length)throw new Error('нет прав на изменение');
+   data.forEach(x=>changed.set(x.id,x));
+  }
+  for(let i=0;i<own.length;i+=100){
+   const{data,error}=await db.from('products').delete().in('id',own.slice(i,i+100).map(g=>g.id)).select();
+   if(error)throw error;if(!data.length)throw new Error('нет прав');
+   data.forEach(x=>changed.delete(x.id));
+  }
+  toast('Удалено навсегда');
+ }catch(x){toast('Ошибка: '+x.message)}
+ $('#purge').disabled=false;render();
+};
+$('#list').onclick=e=>{const pr=e.target.closest('[data-price]');if(pr){editPrice(pr.dataset.price);return}const sh=e.target.closest('[data-show]');if(sh){saveRow(sh.dataset.show,{hidden:false},'Товар снова на сайте');return}const rm=e.target.closest('[data-remove]');if(rm){removeItem(rm.dataset.remove);return}const p=e.target.closest('[data-photo]');if(p){photoId=p.dataset.photo;$('#quick').value='';$('#quick').click();return}const mv=e.target.closest('[data-move]');if(mv){editCat(mv.dataset.move);return}const c=e.target.closest('[data-copy]');if(c){copy(get(c.dataset.copy).title);return}const d=e.target.closest('[data-id]');if(d)open(d.dataset.id)};
 async function show(session){
  $('#login').hidden=!!session;$('#panel').hidden=$('#out').hidden=!session;
  if(session)loadReviews();
