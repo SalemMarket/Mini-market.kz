@@ -586,7 +586,7 @@ document.onclick=e=>{const d=e.target.closest('button')?.dataset;if(d?.fav){favs
 const SYN=[['pepsi','пепси'],['coca','кока'],['cola','кола'],['fanta','фанта'],['sprite','спрайт'],['lipton','липтон'],['fuse','фьюс'],['red bull','redbull','ред бул','редбул'],['gorilla','горилла'],['maxi','макси'],['piko','пико'],['gracio','грацио'],['asu','асу'],['turan','туран'],['snickers','сникерс'],['twix','твикс'],['mars','марс'],['bounty','баунти'],['kitkat','kit kat','киткат','кит кат'],['milka','милка'],['lays','lay\'s','лейс','лейс'],['nescafe','нескафе'],['jacobs','якобс'],['rakhat','рахат'],
 // бытовые и казахские слова
 ['картофель','картошка'],['помидор','томат'],['подгузники','памперсы'],['сүт','молоко'],['нан','хлеб'],['жұмыртқа','яйцо','яйца'],['шұжық','колбаса'],['қант','сахар'],['тұз','соль'],['шай','чай'],['ұн','мука'],['күріш','рис']];
-const variants=w=>[w,...(w.length<3?[]:SYN.filter(g=>g.some(x=>x.startsWith(w))).flat())];
+const vc=new Map(),variants=w=>{let v=vc.get(w);if(!v)vc.set(w,v=[w,...(w.length<3?[]:SYN.filter(g=>g.some(x=>x.startsWith(w))).flat())]);return v};
 const TR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ж:'j',з:'z',и:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sh',ы:'i',э:'e',ю:'u',я:'ya'};
 const trc=new Map(),tr=t=>{let r=trc.get(t);if(r===undefined){r=t.replace(/[а-я]/g,c=>TR[c]??'').replace(/ph/g,'f').replace(/c(?!h)/g,'k').replace(/y(?![aou])/g,'i').replace(/([a-z])\1/g,'$1');trc.set(t,r)}return r};
 const atStart=(s,v)=>{for(let i=s.indexOf(v);i>=0;i=s.indexOf(v,i+1))if(!i||!/[a-zа-я]/.test(s[i-1]))return i;return -1};
@@ -608,7 +608,7 @@ function fixWord(w){
  const hits=vocab.has(w)?99:goods.reduce((k,g)=>k+(find(g.s,w)>=0),0);
  if(hits<20){
   let best=w.length<7?1:2,n=0;
-  for(const[x,c]of vocab){if(Math.abs(x.length-w.length)>best)continue;const d=dist(w,x);if(c>hits*5&&(d<best||d===best&&c>n)){best=d;n=c;r=x}}
+  for(const[x,c]of vocab){if(x[0]!==w[0]||Math.abs(x.length-w.length)>best)continue;const d=dist(w,x);if(c>hits*5&&(d<best||d===best&&c>n)){best=d;n=c;r=x}}
  }
  fixed.set(w,r);return r;
 }
@@ -620,7 +620,7 @@ function logMiss(){const t=$('#q').value.trim().toLowerCase().slice(0,60);
  if(t.length<3||/\d{5}/.test(t)||missed.has(t))return;
  const w=t.replace(/ё/g,'е').split(/\s+/).map(fixWord);
  if(!goods.some(g=>w.every(x=>find(g.s,x)>=0))){missed.add(t);saveRow('misses',{q:t})}}
-let qt;$('#q').oninput=()=>{clearTimeout(mt);mt=setTimeout(logMiss,2000);clearTimeout(qt);qt=setTimeout(()=>{catalog();if($('#q').value.trim())$('#q').scrollIntoView({block:'start',behavior:'smooth'})},200)};
+let qt;$('#q').oninput=()=>{clearTimeout(mt);mt=setTimeout(logMiss,2000);clearTimeout(qt);qt=setTimeout(()=>{catalog();if($('#q').value.trim())$('#q').scrollIntoView({block:'start',behavior:'smooth'})},400)};
 $('#more').onclick=()=>{$('#more').blur();limit+=60;catalog(true)};
 $('#grid').innerHTML='<div class="sk"></div>'.repeat(8);setTimeout(catalog,600);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -1092,6 +1092,19 @@ paint();
  sync();paint();
 })();
 </script>
+<script>
+// запоминаем геоточку, получение и оплату
+(()=>{
+ const el=$('#order').elements,K='salem-choice',s=load(K,{});
+ for(const n of['delivery','paym'])if([...el[n]].some(x=>x.value===s[n]))el[n].value=s[n];
+ if(typeof s.geo==='string'&&s.geo.startsWith('https://2gis.')){geoLink=s.geo;$('#geoinfo').textContent='📍 Подставлена точка из прошлого заказа. Если адрес другой, нажмите кнопку ещё раз.'}
+ $('#order').dispatchEvent(new Event('change'));
+ const save=()=>{try{localStorage.setItem(K,JSON.stringify({delivery:el.delivery.value,paym:el.paym.value,geo:geoLink}))}catch{}};
+ $('#order').addEventListener('change',save);
+ el.address.addEventListener('input',()=>{if(geoLink===s.geo){geoLink='';$('#geoinfo').textContent=''}});
+ $('#send').addEventListener('click',save);
+})();
+</script>
 <style>
 #tabs{position:relative}
 #tpill{position:absolute;left:0;top:0;width:0;border-radius:14px;background:linear-gradient(145deg,#eb283c,#b40a23);box-shadow:inset 0 1px 0 #fff6,0 6px 16px #d7192d55;pointer-events:none;transition:translate .45s cubic-bezier(.32,1.35,.5,1),width .45s cubic-bezier(.32,1.35,.5,1)}
@@ -1262,7 +1275,7 @@ try{const r=JSON.parse(localStorage.getItem(K));if(r)showReceipt(r)}catch{}
   box.innerHTML=top.map(([,g])=>`<div class="sr"><button type="button" class="sn" data-name="${esc(g.t)}">${esc(g.t)}<b>${g.p?money(g.p)+unit(g):'цена уточняется'}</b></button><button type="button" class="sa" data-id="${esc(g.id)}" data-d="1" aria-label="В корзину: ${esc(g.t)}">+</button></div>`).join('');
   box.hidden=!top.length;
  };
- q.addEventListener('input',show);q.addEventListener('focus',show);
+ let st;q.addEventListener('input',()=>{clearTimeout(st);st=setTimeout(()=>{if(document.activeElement===q)show()},350)});q.addEventListener('focus',show);
  q.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'){box.hidden=true;if(e.key==='Enter')q.blur()}});
  box.addEventListener('click',e=>{const b=e.target.closest('.sn');if(!b)return;q.value=b.dataset.name;box.hidden=true;q.blur();catalog()});
  document.addEventListener('click',e=>{if(!wrap.contains(e.target))box.hidden=true});
