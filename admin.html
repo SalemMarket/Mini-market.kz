@@ -32,6 +32,9 @@ dialog #err{color:#d71920;margin:6px 0}
 </form>
 <section id="panel" hidden>
  <details id="rbox"><summary id="rsum" style="padding:12px 0;font-weight:700;cursor:pointer">Отзывы</summary><div id="rlist"></div></details>
+ <details id="obox"><summary id="osum" style="padding:12px 0;font-weight:700;cursor:pointer">Заказы</summary><div id="olist"></div></details>
+ <details id="mbox"><summary id="msum" style="padding:12px 0;font-weight:700;cursor:pointer">Искали и не нашли</summary><div id="mlist"></div></details>
+ <select id="lack"><option value="">Все товары</option><option value="price">Без цены</option><option value="photo">Без фото из админки</option></select>
  <button id="new">+ Добавить товар</button>
  <div id="find"><input id="q" type="search" placeholder="Поиск по товару и штрихкоду" autocomplete="off"><button type="button" id="scanbtn" aria-label="Сканировать штрихкод"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 8v8M10 8v8M14 8v8M17 8v8"/></svg></button></div>
  <div id="cats" class="bar"></div>
@@ -204,7 +207,7 @@ const get=id=>changed.get(id)||base.get(id);
 let limit=100;
 function render(){
  const w=$('#q').value.trim().toLowerCase().replace(/ё/g,'е').split(/\s+/).filter(Boolean);
- const ids=[...new Set([...changed.keys(),...base.keys()])].filter(id=>{const g=get(id);if(g.sec===GONE)return false;const s=g.title.toLowerCase().replace(/ё/g,'е');if(cat>=0){const c=catOf(id);if(c!==cat||(sub>=0&&secOf(id,c)!==sub))return false}return w.every(x=>s.includes(x))||(w.length===1&&/^\d{4,}$/.test(w[0])&&codesOf(id,g.title).some(c=>c.includes(w[0])))});
+ const ids=[...new Set([...changed.keys(),...base.keys()])].filter(id=>{const g=get(id);if(g.sec===GONE)return false;const lack=$('#lack').value;if(lack==='price'&&g.price>0||lack==='photo'&&g.image)return false;const s=g.title.toLowerCase().replace(/ё/g,'е');if(cat>=0){const c=catOf(id);if(c!==cat||(sub>=0&&secOf(id,c)!==sub))return false}return w.every(x=>s.includes(x))||(w.length===1&&/^\d{4,}$/.test(w[0])&&codesOf(id,g.title).some(c=>c.includes(w[0])))});
  $('#list').innerHTML=`<p>Найдено: ${ids.length}</p>`+ids.slice(0,limit).map(id=>{const g=get(id);return `<div class="it${g.hidden?' off':''}" data-id="${esc(id)}"><img class="ph" src="${esc(photo(id))}" alt="" loading="lazy" onerror="this.remove()"><b>${g.price} ₸</b>${esc(g.title)}${g.hidden?' · скрыт':''}${codeLine(id,g.title)}<div class="acts"><button type="button" class="copy" data-copy="${esc(id)}">📋 Копировать</button><button type="button" class="copy" data-price="${esc(id)}">✏️ Изменить цену</button><button type="button" class="copy" data-photo="${esc(id)}">📷 ${get(id).image?'Заменить фото':'Добавить фото'}</button><button type="button" class="copy" data-remove="${esc(id)}">🗑 Удалить</button>${g.hidden?`<button type="button" class="copy wide" data-show="${esc(id)}">↩️ Вернуть на сайт</button>`:''}<button type="button" class="copy wide" data-move="${esc(id)}">🗂 Изменить каталог и раздел</button></div></div>`}).join('');
  $('#more').hidden=ids.length<=limit;
  const n=oldHidden().length;$('#purge').hidden=!n;$('#purge').textContent=`🗑 Удалить все скрытые навсегда (${n})`;
@@ -383,7 +386,7 @@ $('#purge').onclick=async()=>{
 $('#list').onclick=e=>{const pr=e.target.closest('[data-price]');if(pr){editPrice(pr.dataset.price);return}const sh=e.target.closest('[data-show]');if(sh){saveRow(sh.dataset.show,{hidden:false},'Товар снова на сайте');return}const rm=e.target.closest('[data-remove]');if(rm){removeItem(rm.dataset.remove);return}const p=e.target.closest('[data-photo]');if(p){photoId=p.dataset.photo;$('#quick').value='';$('#quick').click();return}const mv=e.target.closest('[data-move]');if(mv){editCat(mv.dataset.move);return}const c=e.target.closest('[data-copy]');if(c){copy(get(c.dataset.copy).title);return}const d=e.target.closest('[data-id]');if(d)open(d.dataset.id)};
 async function show(session){
  $('#login').hidden=!!session;$('#panel').hidden=$('#out').hidden=!session;
- if(session)loadReviews();
+ if(session){loadReviews();loadOrders();loadMisses()}
  if(session)try{await load()}catch(x){$('#list').textContent='Ошибка загрузки: '+x.message}
 }
 $('#login').onsubmit=async e=>{
@@ -394,6 +397,27 @@ $('#login').onsubmit=async e=>{
 };
 $('#out').onclick=async()=>{await db.auth.signOut();show(null)};
 db.auth.getSession().then(({data})=>show(data.session));
+$('#lack').onchange=()=>{limit=100;render()};
+const STATUS=['новый','принят','собирается','доставлен','отменён'];
+async function loadOrders(){
+ const box=$('#olist'),since=new Date(Date.now()-30*864e5).toISOString();
+ const{data,error}=await db.from('orders').select('*').gte('created_at',since).order('created_at',{ascending:false}).limit(1000);
+ if(error){box.textContent='Ошибка: '+error.message;return}
+ const ok=data.filter(o=>o.status!=='отменён'),sum=ok.reduce((s,o)=>s+o.total,0),top={};
+ ok.forEach(o=>o.items.forEach(i=>top[i.t]=(top[i.t]||0)+i.n));
+ const best=Object.entries(top).sort((x,y)=>y[1]-x[1]).slice(0,10);
+ $('#osum').textContent=`Заказы (новых: ${data.filter(o=>o.status==='новый').length})`;
+ box.innerHTML=`<p><b>За 30 дней:</b> ${ok.length} зак., ${sum} ₸, средний чек ${ok.length?Math.round(sum/ok.length):0} ₸</p>`+(best.length?`<p><b>Популярное:</b><br>${best.map(([t,n])=>esc(t)+' × '+(+n.toFixed(2))).join('<br>')}</p>`:'')+data.map(o=>`<div class="it"><b>${o.total} ₸</b>№ ${esc(o.no)} · ${new Date(o.created_at).toLocaleString('ru-RU')}<br>${esc(o.name)}, ${esc(o.phone)}<br>${esc(o.address)} · ${esc(o.pay)}<br><small>${o.items.map(i=>esc(i.t)+' × '+esc(i.n)).join('; ')}</small><select data-order="${o.id}">${STATUS.map(x=>`<option${x===o.status?' selected':''}>${x}</option>`).join('')}</select></div>`).join('');
+}
+$('#olist').onchange=async e=>{const id=e.target.dataset.order;if(!id)return;
+ const{data,error}=await db.from('orders').update({status:e.target.value}).eq('id',id).select();
+ if(error||!data.length)toast('Ошибка: '+(error?.message||'нет прав'));loadOrders()};
+async function loadMisses(){
+ const{data,error}=await db.from('misses').select('q').order('created_at',{ascending:false}).limit(1000);
+ if(error){$('#mlist').textContent='Ошибка: '+error.message;return}
+ const c={};data.forEach(x=>c[x.q]=(c[x.q]||0)+1);
+ $('#mlist').innerHTML=Object.entries(c).sort((x,y)=>y[1]-x[1]).slice(0,100).map(([q,n])=>`<div>${esc(q)} — ${n}</div>`).join('')||'Пока пусто';
+}
 async function loadReviews(){
  const box=$('#rlist');
  const{data,error}=await db.from('reviews').select('*').order('approved').order('created_at',{ascending:false}).limit(100);
