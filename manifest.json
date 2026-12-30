@@ -1,0 +1,11 @@
+{
+ "id": "./", "name": "Мини-маркет Сәлем", "short_name": "Сәлем",
+ "description": "Заказ продуктов из мини-маркета Сәлем: доставка и самовывоз.",
+ "lang": "ru", "start_url": "./", "scope": "./", "display": "standalone",
+ "orientation": "portrait", "theme_color": "#d7192e", "background_color": "#ffffff",
+ "icons": [
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ]
+}
