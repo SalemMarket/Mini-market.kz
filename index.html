@@ -4,6 +4,7 @@
 <title>Мини-маркет Сәлем</title>
 <meta name="claude:search" content="Сайт мини-маркета «Сәлем» в Астане: каталог с поиском, контакты. Красно-белый интернет-магазин продуктов с демонстрационными ценами.">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Unbounded:wght@600&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--red:#d7192d;--bg:#f7f7f8;--card:#fff;--ink:#24262b;--mute:#70747d;--line:#e8e8ec;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17181b;--card:#222429;--ink:#f3f3f5;--mute:#a2a6af;--line:#33363d;color-scheme:dark}}
@@ -684,6 +685,7 @@ function orderText(f){
  const lines=Object.entries(cart).map(([id,n])=>`${byId[id].t} × ${n}${byId[id].u?' '+byId[id].u:''} — ${byId[id].p?money(byId[id].p*n):'цена уточняется'}${byId[id].c==ALC?' (САМОВЫВОЗ, проверить 21+)':''}`);
  return ['🛒 НОВЫЙ ЗАКАЗ — СӘЛЕМ',`🧾 Чек № ${f.no}`,'',`👤 Имя: ${f.name}`,`📞 Телефон: ${f.phone}`,`💰 Оплата: ${f.cash?'наличные'+(f.change?', сдача с '+money(+f.change):''):'Kaspi'}`,...(f.payer?[`💳 Плательщик в Kaspi: ${f.payer}`]:[]),`📍 Адрес: ${f.self?'самовывоз из магазина':f.address||(geoLink?'по геоточке':'самовывоз из магазина')}`,...(geoLink&&!f.self?[`🗺 2ГИС: ${geoLink}`]:[]),`🔁 Нет товара: ${$('#order').elements.swapok.checked?'заменить похожим':'позвонить'}`,...(f.comment?[`💬 Комментарий: ${f.comment}`]:[]),...(voiceUrl?[`🎤 Голосовое: ${voiceUrl}`]:[]),'','📦 ТОВАРЫ:',...lines,'',...(SHOP.promo[promo]?[`🎁 Промокод ${promo}: -${SHOP.promo[promo]}%`]:[]),`💰 ИТОГО: ${money(total())}${Object.keys(cart).some(id=>!byId[id].p)?' + товары с ценой по уточнению':''}`].join('\n');
 }
+const BOT_SERVER='https://mini-market-kz.onrender.com'; // адрес сервера на Render, например https://имя.onrender.com
 function sendOrder(){
  const form=$('#order'),el=form.elements,f={};
  for(const k of['name','phone','payer','address','block','entrance','floor','apt','comment'])f[k]=el[k].value.trim();
@@ -702,6 +704,9 @@ function sendOrder(){
  f.no=Date.now().toString().slice(-8);
  const url=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(orderText(f))}`;
  saveRow('orders',{no:String(f.no),name:f.name,phone:f.phone,address:f.self?'самовывоз':f.address||geoLink,pay:f.cash?'наличные':'Kaspi',total:total(),items:Object.entries(cart).map(([id,n])=>({id,t:byId[id].t,n,p:byId[id].p}))});
+ // копия заказа в Telegram-бот (только когда сайт открыт из Telegram)
+ const tgData=window.Telegram?.WebApp?.initData;
+ if(tgData&&BOT_SERVER)fetch(BOT_SERVER+'/order',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tgData,phone:f.phone,address:f.self?'самовывоз':f.address||geoLink,total:total(),items:Object.entries(cart).map(([id,n])=>({name:byId[id].t,qty:n,price:byId[id].p||0}))})}).then(r=>{if(!r.ok)console.warn('bot',r.status)}).catch(e=>console.warn('bot',e));
  const copied=!f.cash&&CONFIG.kaspi&&Object.keys(cart).every(id=>byId[id].p)?copySum():Promise.resolve(false);
  const w=window.open(url,'_blank');if(w){w.opener=null;vrClear()}
  $('#done').innerHTML=(w?'<div class="ok"><b>✅ Успешно!</b>Заказ оформлен. Нажмите «Отправить» в WhatsApp, чтобы он дошёл до магазина.</div>':'Браузер не открыл новое окно.')+` <a href="${esc(url)}" target="_blank" rel="noopener">Открыть WhatsApp ещё раз</a>`;
